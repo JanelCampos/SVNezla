@@ -35,18 +35,15 @@ if (isset($_GET['idVenta'])) {
     $pdf->AddPage();
 
     //imagen
-    $pdf->Image('../../img/logo_ferreteria.png',2,4,9);
+    $pdf->Image('../../img/logo_ferreteria.png',2,4,8);
 
     // Fuentes y tamaños
     $pdf->SetFont('Arial', 'B', 9);
     $pdf->Cell($printableWidth, 6, utf8_decode('Ticket de Venta'), 0, 1, 'C');
-    $pdf->Cell($printableWidth, 7, 'USOL', 0, 1, 'C');
-
-    $pdf->Image('../../img/logo_ferreteria.png',37,4,9);
-    
+    $pdf->Cell($printableWidth, 7, 'Nezla autopartes', 0, 1, 'C');
     $pdf->SetFont('Arial', 'I', 7);
-    $pdf->Cell($printableWidth, 5, 'Av. San Martin con Jr. El Manzano', 0, 1, 'C');
-    $pdf->Cell($printableWidth, 5, 'Cel: 980349451 - 914935698', 0, 1, 'C');
+    $pdf->Cell($printableWidth, 5, 'Jr. Beato Masias 219, Cajamarca, Peru', 0, 1, 'C');
+    $pdf->Cell($printableWidth, 5, 'Cel: 921539340', 0, 1, 'C');
     $pdf->Ln(1);
     $pdf->Line($leftMargin, $pdf->GetY(), $pageWidth - $rightMargin, $pdf->GetY());
     $pdf->Ln(3);

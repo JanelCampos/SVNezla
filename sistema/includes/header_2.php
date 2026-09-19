@@ -7,9 +7,9 @@ if (empty($_SESSION['active'])) {
     <nav class="navbar navbar-expand-xl navbar-dark bg-dark fixed-top shadow-sm app-navbar">
         <div class="container-fluid px-3 px-lg-4">
             <a href="../index.php" class="navbar-brand d-flex align-items-center gap-3">
-                <img class="app-logo" src="../../img/logo_ferreteria.png" alt="Ferreteria USOL">
+                <img class="app-logo" src="../../img/logo_ferreteria.png?v=1" alt="Ferreteria USOL">
                 <span class="d-flex flex-column lh-sm">
-                    <span class="fw-semibold">Ferreteria USOL</span>
+                    <span class="fw-semibold">Nezla Autopartes</span>
                     <small class="text-white-50">Panel de gestion</small>
                 </span>
             </a>

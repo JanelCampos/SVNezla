@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>PachacuTEC Technology Soft | Login</title>
     <link rel="stylesheet" href="https://use.fontawesome.com/releases/v5.6.3/css/all.css">
-    <link rel="icon" href="img/SVpachacutec.ico" type="image/ico">
+    <link rel="icon" href="img/SVpachacutec.ico?v=3" type="image/ico">
     <link href="css/style.css" rel="stylesheet">
     <script type="text/javascript" src="sistema/js/jquery-3.6.0.min.js"></script>
 </head>
