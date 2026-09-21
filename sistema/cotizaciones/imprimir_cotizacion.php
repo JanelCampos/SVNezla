@@ -91,27 +91,26 @@
         <body>';
 
         echo '<table border="1" cellpadding="3" cellspacing="0">';
-        echo '<tr><td colspan="9" align="center" style="font-size:16pt;font-weight:bold;">' . 'Ferretería USOL' . '</td></tr>';
-        echo '<tr><td colspan="9" align="center">' . 'Av. San Martin con Jr. El Manzano | Tel: 980349451 - 914935698' . '</td></tr>';
-        echo '<tr><td colspan="9" align="center" style="font-size:14pt;font-weight:bold;">' . 'COTIZACIÓN N° ' . str_pad($idCotizacion, 4, '0', STR_PAD_LEFT) . '</td></tr>';
-        echo '<tr><td colspan="9">&nbsp;</td></tr>';
+        echo '<tr><td colspan="8" align="center" style="font-size:16pt;font-weight:bold;">' . 'NEZLA AUTOPARTES' . '</td></tr>';
+        echo '<tr><td colspan="8" align="center">' . 'Jr. Beato Masias 219, Cajamarca, Peru | R.U.C. N° 20614841081 | Tel: 921539340' . '</td></tr>';
+        echo '<tr><td colspan="8" align="center" style="font-size:14pt;font-weight:bold;">' . 'COTIZACIÓN N° ' . str_pad($idCotizacion, 4, '0', STR_PAD_LEFT) . '</td></tr>';
+        echo '<tr><td colspan="8">&nbsp;</td></tr>';
 
-        echo '<tr><td colspan="4"><strong>Fecha emisión:</strong></td><td colspan="5">' . date('d/m/Y H:i', strtotime($cotizacion['Fecha'])) . '</td></tr>';
-        echo '<tr><td colspan="4"><strong>Cliente:</strong></td><td colspan="5">' . htmlspecialchars($cotizacion['NombreCliente']) . '</td></tr>';
-        echo '<tr><td colspan="4"><strong>DNI:</strong></td><td colspan="5">' . htmlspecialchars($cotizacion['DniCliente']) . '</td></tr>';
-        echo '<tr><td colspan="4"><strong>Dirección:</strong></td><td colspan="5">' . htmlspecialchars($cotizacion['DireccionCliente']) . '</td></tr>';
-        echo '<tr><td colspan="4"><strong>Teléfono:</strong></td><td colspan="5">' . htmlspecialchars($cotizacion['TelefonoCliente']) . '</td></tr>';
+        echo '<tr><td colspan="4"><strong>Fecha emisión:</strong></td><td colspan="4">' . date('d/m/Y H:i', strtotime($cotizacion['Fecha'])) . '</td></tr>';
+        echo '<tr><td colspan="4"><strong>Cliente:</strong></td><td colspan="4">' . htmlspecialchars($cotizacion['NombreCliente']) . '</td></tr>';
+        echo '<tr><td colspan="4"><strong>DNI:</strong></td><td colspan="4">' . htmlspecialchars($cotizacion['DniCliente']) . '</td></tr>';
+        echo '<tr><td colspan="4"><strong>Dirección:</strong></td><td colspan="4">' . htmlspecialchars($cotizacion['DireccionCliente']) . '</td></tr>';
+        echo '<tr><td colspan="4"><strong>Teléfono:</strong></td><td colspan="4">' . htmlspecialchars($cotizacion['TelefonoCliente']) . '</td></tr>';
         if (!empty($cotizacion['VigenciaHasta'])) {
-            echo '<tr><td colspan="4"><strong>Vigencia hasta:</strong></td><td colspan="5">' . date('d/m/Y', strtotime($cotizacion['VigenciaHasta'])) . '</td></tr>';
+            echo '<tr><td colspan="4"><strong>Vigencia hasta:</strong></td><td colspan="4">' . date('d/m/Y', strtotime($cotizacion['VigenciaHasta'])) . '</td></tr>';
         }
-        echo '<tr><td colspan="4"><strong>Vendedor:</strong></td><td colspan="5">' . htmlspecialchars($cotizacion['NombreEmpleado']) . '</td></tr>';
-        echo '<tr><td colspan="9">&nbsp;</td></tr>';
+        echo '<tr><td colspan="4"><strong>Vendedor:</strong></td><td colspan="4">' . htmlspecialchars($cotizacion['NombreEmpleado']) . '</td></tr>';
+        echo '<tr><td colspan="8">&nbsp;</td></tr>';
 
         echo '<tr style="background-color:#f0f0f0;font-weight:bold;">
                 <th>Item</th>
-                <th>Código</th>
-                <th>Artículo</th>
                 <th>Cant</th>
+                <th>Artículo</th>
                 <th>UdM</th>
                 <th>P.Unit</th>
                 <th>Dto%</th>
@@ -131,9 +130,8 @@
 
             echo '<tr>';
             echo '<td align="center">' . $item . '</td>';
-            echo '<td align="center">' . htmlspecialchars($d['Cod_Articulo']) . '</td>';
-            echo '<td>' . htmlspecialchars($d['NombreArticulo']) . '</td>';
             echo '<td align="right">' . number_format($cant, 2) . '</td>';
+            echo '<td>' . htmlspecialchars($d['NombreArticulo']) . '</td>';
             echo '<td>' . htmlspecialchars($d['Unidad']) . '</td>';
             echo '<td align="right">S/. ' . number_format($pUnit, 2) . '</td>';
             echo '<td align="right">' . number_format($pDto, 2) . '%</td>';
@@ -143,8 +141,8 @@
             $item++;
         }
 
-        echo '<tr><td colspan="8" align="right" style="font-weight:bold;">SubTotal:</td><td align="right" style="font-weight:bold;">S/. ' . number_format(floatval($cotizacion['SubTotal']), 2) . '</td></tr>';
-        echo '<tr><td colspan="8" align="right" style="font-weight:bold;font-size:12pt;">Total:</td><td align="right" style="font-weight:bold;font-size:12pt;">S/. ' . number_format(floatval($cotizacion['Total']), 2) . '</td></tr>';
+        echo '<tr><td colspan="7" align="right" style="font-weight:bold;">SubTotal:</td><td align="right" style="font-weight:bold;">S/. ' . number_format(floatval($cotizacion['SubTotal']), 2) . '</td></tr>';
+        echo '<tr><td colspan="7" align="right" style="font-weight:bold;font-size:12pt;">Total:</td><td align="right" style="font-weight:bold;font-size:12pt;">S/. ' . number_format(floatval($cotizacion['Total']), 2) . '</td></tr>';
 
         if (!empty($cotizacion['Observaciones'])) {
             echo '<tr><td colspan="9">&nbsp;</td></tr>';
@@ -172,10 +170,11 @@
             {   
                 $this->Image('../../img/logo_ferreteria.png',10,10,20);
                 $this->SetFont('Arial', 'B', 16);
-                $this->Cell(0, 10, utf8_decode('Ferretería USOL'), 0, 1, 'C');
+                $this->Cell(0, 10, utf8_decode('NEZLA AUTOPARTES'), 0, 1, 'C');
                 $this->SetFont('Arial', '', 9);
-                $this->Cell(0, 5, utf8_decode('Av. San Martin con Jr. El Manzano'), 0, 1, 'C');
-                $this->Cell(0, 5, 'Tel: 980349451 - 914935698', 0, 1, 'C');
+                $this->Cell(0, 5, utf8_decode('Jr. Beato Masias 219, Cajamarca, Peru'), 0, 1, 'C');
+                $this->Cell(0, 5, utf8_decode('R.U.C. N° 20614841081'), 0, 1, 'C');
+                $this->Cell(0, 5, 'Tel: 921539340', 0, 1, 'C');
                 $this->SetDrawColor(0, 0, 0);
                 $this->Line(10, $this->GetY() + 2, $this->GetPageWidth() - 10, $this->GetY() + 2);
                 $this->Ln(6);
@@ -271,9 +270,9 @@
         if ($pdf->GetY() < $y1) $pdf->SetY($y1);
         $pdf->Ln(4);
 
-        $headers = ['Item', 'Codigo', 'Articulo', 'Cant', 'UdM', 'P.Unit', 'Dto%', 'P.C/Des', 'SubTotal'];
-        $widths = [13, 19, 110, 19, 25, 23, 17, 25, 25];
-        $aligns = ['C', 'C', 'L', 'R', 'C', 'R', 'R', 'R', 'R'];
+        $headers = ['Item', 'Cant', 'Articulo', 'UdM', 'P.Unit', 'Dto%', 'P.C/Des', 'SubTotal'];
+        $widths = [13, 19, 130, 25, 23, 17, 25, 25];
+        $aligns = ['C', 'C', 'L', 'C', 'R', 'R', 'R', 'R'];
         $pdf->TableHeader($headers, $widths, $aligns);
 
         $item = 1;
@@ -287,9 +286,8 @@
 
             $pdf->TableRow([
                 $item,
-                $d['Cod_Articulo'],
-                $d['NombreArticulo'],
                 number_format($cant, 2),
+                $d['NombreArticulo'],
                 $d['Unidad'],
                 'S/. ' . number_format($pUnit, 2),
                 number_format($pDto, 2) . '%',
@@ -301,16 +299,16 @@
         }
 
         $pdf->Ln(2);
-        $wTotalLabel = $widths[0] + $widths[1] + $widths[2] + $widths[3] + $widths[4] + $widths[5] + $widths[6] + $widths[7];
+        $wTotalLabel = $widths[0] + $widths[1] + $widths[2] + $widths[3] + $widths[4] + $widths[5] + $widths[6];
         $pdf->SetFont('Arial', 'B', 10);
         $pdf->Cell($wTotalLabel, 7, 'SUBTOTAL:', 1, 0, 'R');
-        $pdf->Cell($widths[8], 7, 'S/. ' . number_format(floatval($cotizacion['SubTotal']), 2), 1, 1, 'R');
+        $pdf->Cell($widths[7], 7, 'S/. ' . number_format(floatval($cotizacion['SubTotal']), 2), 1, 1, 'R');
 
         $pdf->SetFont('Arial', 'B', 12);
         $pdf->SetFillColor(0, 51, 102);
         $pdf->SetTextColor(255, 255, 255);
         $pdf->Cell($wTotalLabel, 8, 'TOTAL:', 1, 0, 'R', true);
-        $pdf->Cell($widths[8], 8, 'S/. ' . number_format(floatval($cotizacion['Total']), 2), 1, 1, 'R', true);
+        $pdf->Cell($widths[7], 8, 'S/. ' . number_format(floatval($cotizacion['Total']), 2), 1, 1, 'R', true);
         $pdf->SetTextColor(0, 0, 0);
 
         if (!empty($cotizacion['Observaciones'])) {
@@ -348,11 +346,12 @@
             {
                 $this->Image('../../img/logo_ferreteria.png',7,5,15);
                 $this->SetFont('Arial', 'B', 14);
-                $this->Cell(0, 7, utf8_decode('Ferretería USOL'), 0, 1, 'C');
+                $this->Cell(0, 7, utf8_decode('NEZLA AUTOPARTES'), 0, 1, 'C');
 
                 $this->SetFont('Arial', '', 8);
-                $this->Cell(0, 4, utf8_decode('Av. San Martin con Jr. El Manzano'), 0, 1, 'C');
-                $this->Cell(0, 4, 'Tel: 980349451 - 914935698', 0, 1, 'C');
+                $this->Cell(0, 4, utf8_decode('Jr. Beato Masias 219, Cajamarca, Peru'), 0, 1, 'C');
+                $this->Cell(0, 4, utf8_decode('R.U.C. N° 20614841081'), 0, 1, 'C');
+                $this->Cell(0, 4, 'Tel: 921539340', 0, 1, 'C');
 
                 $this->Ln(2);
 
@@ -386,11 +385,11 @@
                 $this->SetFont('Arial', 'B', 8);
                 $this->SetFillColor(230, 230, 230);
 
-                // Producto
-                $this->Cell(40, 6, utf8_decode('ARTÍCULO'), 1, 0, 'L', true);
-
                 // Cantidad
                 $this->Cell(15, 6, 'CANT.', 1, 0, 'C', true);
+
+                // Producto
+                $this->Cell(40, 6, utf8_decode('ARTÍCULO'), 1, 0, 'L', true);
 
                 // Precio
                 $this->Cell(13, 6, 'P.UNIT.', 1, 0, 'R', true);
@@ -415,8 +414,8 @@
                     $this->SetFillColor(255, 255, 255);
                 }
 
-                $this->Cell(40, 6, utf8_decode($data[0]), 1, 0, 'L', true);
                 $this->Cell(15, 6, $data[1] . ' ' . $data[2], 1, 0, 'C', true);
+                $this->Cell(40, 6, utf8_decode($data[0]), 1, 0, 'L', true);
                 $this->Cell(13, 6, $data[3], 1, 0, 'R', true);
                 $this->Cell(10, 6, $data[4], 1, 0, 'R', true);
                 $this->Cell(13, 6, $data[5], 1, 0, 'R', true);
