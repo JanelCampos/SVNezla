@@ -20,7 +20,9 @@ function obtenerDatosVenta($idVenta) {
                 dva.Unidad as Unidad,
                 dva.Total as totalVentaArticulo,
                 dva.PorcentajeDescuento as porcentajeDescuento,
-                dva.PrecioConDescuento as precioConDescuento
+                dva.PrecioConDescuento as precioConDescuento,
+                c.ruc,
+                c.Dni
             FROM ventas v
             INNER JOIN clientes c ON v.dniCliente = c.Dni
             INNER JOIN caja ca ON ca.IdCaja = v.Cod_caja 

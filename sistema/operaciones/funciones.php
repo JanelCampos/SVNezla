@@ -152,6 +152,7 @@
                 $resultClienteTemp = $queryClienteTemp->get_result();
                 $dataClienteTemp = $resultClienteTemp->fetch_assoc();
                 $nombreCliente = $dataClienteTemp['nombre'];
+                $rucCliente = $dataClienteTemp['ruc'];
                 $telefonoCliente = $dataClienteTemp['telefono'];
                 $direccionCliente = $dataClienteTemp['direccion'];
                 $fechaRegistroCliente = $dataClienteTemp['fechaRegistro']; 
@@ -235,14 +236,14 @@
                     }
                 }else{
                     $query_insert = $conexionDB->prepare("
-                        INSERT INTO clientes(Nombre,Dni,Telefono,direccion,Fecha_Registro,cantidadCompras,montoCompras,gananciaGenerada)
-                        VALUES(?,?,?,?,?,?,?,?)
+                        INSERT INTO clientes(Nombre,Dni,ruc,Telefono,direccion,Fecha_Registro,cantidadCompras,montoCompras,gananciaGenerada)
+                        VALUES(?,?,?,?,?,?,?,?,?)
                     ");
                     if($query_insert){
                         $cantidadCompras = 1;
                         $montoCompras = $totalVenta;
                         $gananciaGenerada = $gananciaVenta;
-                        $query_insert->bind_param("siissddd",$nombreCliente,$dniCliente,$telefonoCliente,$direccionCliente,$fechaRegistroCliente,$cantidadCompras,$montoCompras,$gananciaGenerada);
+                        $query_insert->bind_param("sisissddd",$nombreCliente,$dniCliente,$rucCliente,$telefonoCliente,$direccionCliente,$fechaRegistroCliente,$cantidadCompras,$montoCompras,$gananciaGenerada);
                         if($query_insert->execute()){
                             return true;
                         }else{

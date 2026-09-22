@@ -33,6 +33,8 @@
                             <input type="hidden" id="idClienteCotizacion" name="idClienteCotizacion">
                             <label for="dniClienteCotizacion">Dni:</label>
                             <input type="number" id="dniClienteCotizacion" name="dniClienteCotizacion" oninput="limitarDigitos(this,8)">
+                            <label for="rucClienteCotizacion">Ruc:</label>
+                            <input type="number" id="rucClienteCotizacion" name="rucClienteCotizacion">
                             <label for="nombreCliente">Nombre:</label>
                             <input type="text" id="nombreCliente" name="nombreCliente">
                             <label for="direccionCliente">Dirección:</label>
@@ -584,6 +586,7 @@
 
             var payload = {
                 dniCliente: dniCliente,
+                rucCliente: $('#rucClienteCotizacion').val(),
                 nombreCliente: nombreCliente,
                 direccionCliente: $('#direccionCliente').val(),
                 telefonoCliente: $('#telefonoCliente').val(),

@@ -648,50 +648,113 @@ function analyticsGetReportDashboardData($conexionDB, $filters)
     ];
 }
 
-function analyticsGetClientsListData($conexionDB, $filters, $search = '', $sort = '', $page = 1, $resultsPerPage = 10)
-{
+function analyticsGetClientsListData(
+    $conexionDB,
+    $filters,
+    $search = '',
+    $sort = '',
+    $page = 1,
+    $resultsPerPage = 10
+) {
     $page = max(1, (int)$page);
     $resultsPerPage = max(1, (int)$resultsPerPage);
     $startFrom = ($page - 1) * $resultsPerPage;
 
-    $types = 'ss';
-    $params = [
-        $filters['start_date'] . ' 00:00:00',
-        $filters['end_date'] . ' 23:59:59',
-    ];
+    $fechaInicio = $filters['start_date'] . ' 00:00:00';
+    $fechaFin    = $filters['end_date'] . ' 23:59:59';
 
     $searchSql = '';
+
     if ($search !== '') {
-        $searchSql = " AND (c.Nombre LIKE ? OR CAST(c.Dni AS CHAR) LIKE ?)";
-        $types .= 'ss';
-        $searchLike = '%' . $search . '%';
-        $params[] = $searchLike;
-        $params[] = $searchLike;
+        $searchSql = " AND (
+            c.Nombre LIKE ?
+            OR CAST(c.Dni AS CHAR) LIKE ?
+            OR c.ruc LIKE ?
+        )";
     }
 
     $sortMap = [
-        'cantidadCompra' => 'cantidadCompras DESC, montoCompras DESC, gananciaGenerada DESC, c.Nombre ASC',
-        'mayorCompra' => 'montoCompras DESC, cantidadCompras DESC, gananciaGenerada DESC, c.Nombre ASC',
-        'mayorUtilidad' => 'gananciaGenerada DESC, montoCompras DESC, cantidadCompras DESC, c.Nombre ASC',
+        'cantidadCompra' => 'c.cantidadCompras DESC, c.montoCompras DESC, c.gananciaGenerada DESC, c.Nombre ASC',
+        'mayorCompra'    => 'c.montoCompras DESC, c.cantidadCompras DESC, c.gananciaGenerada DESC, c.Nombre ASC',
+        'mayorUtilidad'  => 'c.gananciaGenerada DESC, c.montoCompras DESC, c.cantidadCompras DESC, c.Nombre ASC',
     ];
+
     $orderBy = $sortMap[$sort] ?? 'c.Id_Cliente DESC';
 
-    $activitySql = isset($sortMap[$sort]) ? ' AND (COALESCE(cv.cantidadCompras, 0) > 0 OR COALESCE(cv.montoCompras, 0) > 0 OR COALESCE(cv.gananciaGenerada, 0) > 0)' : '';
+    /*
+     * LÓGICA DEL PERÍODO:
+     *
+     * 1. Si el cliente tiene compras:
+     *    debe tener al menos una venta válida dentro del período.
+     *
+     * 2. Si el cliente NO tiene compras:
+     *    se utiliza Fecha_Registro para determinar si aparece
+     *    dentro del período.
+     */
+    $activitySql = "
+        AND (
+            (
+                COALESCE(c.cantidadCompras, 0) > 0
+                AND EXISTS (
+                    SELECT 1
+                    FROM ventas v
+                    INNER JOIN clientes c2
+                        ON c2.Dni = v.dniCliente
+                    WHERE v.dniCliente = c.Dni
+                      AND " . analyticsGetNonCanceledSalesClause('v') . "
+                      AND " . analyticsGetClientExclusionClause('c2') . "
+                      AND v.Fecha BETWEEN ? AND ?
+                )
+            )
+            OR
+            (
+                COALESCE(c.cantidadCompras, 0) = 0
+                AND c.Fecha_Registro BETWEEN ? AND ?
+            )
+        )
+    ";
+
+    /*
+     * IMPORTANTE:
+     * Los ? aparecen primero en activitySql:
+     *
+     * 1. ventas -> fecha inicio
+     * 2. ventas -> fecha fin
+     * 3. registro -> fecha inicio
+     * 4. registro -> fecha fin
+     *
+     * Luego vienen los ? de búsqueda.
+     */
+    $params = [
+        $fechaInicio,
+        $fechaFin,
+        $filters['start_date'],
+        $filters['end_date'],
+    ];
+
+    $types = 'ssss';
+
+    if ($search !== '') {
+        $searchLike = '%' . $search . '%';
+
+        $params[] = $searchLike;
+        $params[] = $searchLike;
+        $params[] = $searchLike;
+
+        $types .= 'sss';
+    }
 
     $baseQuery = "
         FROM clientes c
-        LEFT JOIN (
-            SELECT v.dniCliente,
-                   COUNT(v.IdVenta) AS cantidadCompras,
-                   COALESCE(SUM(v.Total), 0) AS montoCompras,
-                   COALESCE(SUM(v.utilidad), 0) AS gananciaGenerada
-            FROM ventas v
-            INNER JOIN clientes c2 ON c2.Dni = v.dniCliente
-            WHERE " . analyticsGetNonCanceledSalesClause('v') . " AND " . analyticsGetClientExclusionClause('c2') . " AND v.Fecha BETWEEN ? AND ?
-            GROUP BY v.dniCliente
-        ) cv ON cv.dniCliente = c.Dni
-        WHERE " . analyticsGetClientExclusionClause('c') . $searchSql . $activitySql;
 
+        WHERE "
+        . analyticsGetClientExclusionClause('c')
+        . $activitySql
+        . $searchSql;
+
+    /*
+     * CONTAR REGISTROS
+     */
     $countRow = analyticsFetchOne(
         $conexionDB,
         "SELECT COUNT(*) AS total {$baseQuery}",
@@ -699,22 +762,41 @@ function analyticsGetClientsListData($conexionDB, $filters, $search = '', $sort 
         $params
     );
 
+    /*
+     * OBTENER CLIENTES
+     *
+     * Las métricas salen directamente de clientes.
+     * NO se recalculan desde ventas.
+     */
     $rows = analyticsFetchAll(
         $conexionDB,
-        "SELECT c.Id_Cliente, c.Dni, c.Nombre, c.direccion, c.Telefono, c.Fecha_Registro,
-                COALESCE(c.cantidadCompras, 0) AS cantidadCompras,
-                COALESCE(c.montoCompras, 0) AS montoCompras,
-                COALESCE(c.gananciaGenerada, 0) AS gananciaGenerada
-         {$baseQuery}
-         ORDER BY {$orderBy}
-         LIMIT {$startFrom}, {$resultsPerPage}",
+        "SELECT
+            c.Id_Cliente,
+            c.Dni,
+            c.ruc,
+            c.Nombre,
+            c.direccion,
+            c.Telefono,
+            c.Fecha_Registro,
+
+            COALESCE(c.cantidadCompras, 0) AS cantidadCompras,
+            COALESCE(c.montoCompras, 0) AS montoCompras,
+            COALESCE(c.gananciaGenerada, 0) AS gananciaGenerada
+
+        {$baseQuery}
+
+        ORDER BY {$orderBy}
+
+        LIMIT {$startFrom}, {$resultsPerPage}",
         $types,
         $params
     );
 
     return [
         'rows' => $rows,
-        'total_records' => isset($countRow['total']) ? (int)$countRow['total'] : 0,
+        'total_records' => isset($countRow['total'])
+            ? (int)$countRow['total']
+            : 0,
     ];
 }
 

@@ -98,6 +98,8 @@
                                 <label for="dniCliente">Dni:</label>
                                 <input type="number" id="dniCliente" name="dniCliente" oninput="limitarDigitos(this,8)">
                             <?php } ?>
+                            <label for="rucCliente">RUC:</label>
+                            <input type="number" id="rucCliente" name="rucCliente">
                             <label for="nombreCliente">Nombre:</label>
                             <input type="text" id="nombreCliente" name="nombreCliente">
                             <label for="direccionCliente">Dirección:</label>

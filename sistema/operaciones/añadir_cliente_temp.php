@@ -2,6 +2,7 @@
     include "../../conexion.php";
 
     $dniCliente = isset($_GET['dni']) ? $_GET['dni'] : null;
+    $rucCliente = isset($_GET['ruc']) ? $_GET['ruc'] : null;
     $nombrecliente = isset($_GET['nombre']) ? $_GET['nombre'] : null;
     $direccionCliente = isset($_GET['direccion']) ? $_GET['direccion'] : null;
     $telefonoCliente = isset($_GET['telefono']) ? $_GET['telefono'] : null;
@@ -9,11 +10,11 @@
     
     if($dniCliente !== null && $nombrecliente !== null){
         $query_insert = $conexionDB->prepare("
-            INSERT INTO cliente_temp(nombre,dni,telefono,direccion,fechaRegistro)
-            VALUES(?,?,?,?,?)
+            INSERT INTO cliente_temp(nombre,dni,ruc,telefono,direccion,fechaRegistro)
+            VALUES(?,?,?,?,?,?)
         ");
         if($query_insert){
-            $query_insert->bind_param("siiss",$nombrecliente,$dniCliente,$telefonoCliente,$direccionCliente,$fechaRegistro);
+            $query_insert->bind_param("sisiss",$nombrecliente,$dniCliente,$rucCliente,$telefonoCliente,$direccionCliente,$fechaRegistro);
 
             if($query_insert->execute()){
                 $query = $conexionDB->prepare("

@@ -157,6 +157,7 @@ mysqli_close($conexionDB);
                     resp.datos.forEach(function(rr) {
                         var nomCli = rr.NombreCliente ? rr.NombreCliente : '—';
                         var dniCli = rr.DniCliente ? rr.DniCliente : '';
+                        var rucCli = rr.RucCliente ? rr.RucCliente : '';
                         var nomEmp = rr.NombreEmpleado ? rr.NombreEmpleado : '—';
                         var badgeClass = 'text-bg-secondary';
                         var total = Number(rr.Total || 0).toFixed(2);
@@ -174,7 +175,7 @@ mysqli_close($conexionDB);
                         rows += '<tr>'
                             + '<td><strong>#' + rr.IdCotizacion + '</strong></td>'
                             + '<td>' + fechaCot + '</td>'
-                            + '<td title="' + dniCli + '">' + nomCli + (dniCli ? '<br><small class="text-muted">DNI: ' + dniCli + '</small>' : '') + '</td>'
+                            + '<td title="' + dniCli + '">' + nomCli + (dniCli ? '<br><small class="text-muted">DNI: ' + dniCli + '</small>' : '') + (rucCli ? '<br><small class="text-muted">RUC: ' + rucCli + '</small>' : '') +'</td>'
                             + '<td>' + nomEmp + '</td>'
                             + '<td class="text-end">S/. ' + total + '</td>'
                             + '<td>' + vigencia + '</td>'

@@ -13,6 +13,7 @@
     $codEmpleado = $_SESSION['idUser'];
 
     $dniCliente = isset($input['dniCliente']) ? trim($input['dniCliente']) : '';
+    $rucCliente = isset($input['rucCliente']) ? trim($input['rucCliente']) : '';
     $nombreCliente = isset($input['nombreCliente']) ? trim($input['nombreCliente']) : '';
     $direccionCliente = isset($input['direccionCliente']) ? trim($input['direccionCliente']) : '';
     $telefonoCliente = isset($input['telefonoCliente']) ? trim($input['telefonoCliente']) : '';
@@ -29,6 +30,7 @@
     $queryBuscarCliente = null;
     $tablaClientes = 'clientes';
     $colDni = 'Dni';
+    $colRuc = 'ruc';
     $colNombre = 'Nombre';
     $colDireccion = 'direccion';
     $colTelefono = 'Telefono';
@@ -39,6 +41,7 @@
     if (!$queryCheck) {
         $tablaClientes = 'cliente';
         $colDni = 'dniCliente';
+        $colRuc = 'dniRuc';
         $colNombre = 'nombreCliente';
         $colDireccion = 'direccionCliente';
         $colTelefono = 'telefonoCliente';
@@ -64,10 +67,10 @@
 
     if ($idCliente === null) {
         $fechaReg = date('Y-m-d');
-        $sqlInsert = "INSERT INTO $tablaClientes ($colDni, $colNombre, $colDireccion, $colTelefono, $colFecha) VALUES (?, ?, ?, ?, ?)";
+        $sqlInsert = "INSERT INTO $tablaClientes ($colDni, $colRuc, $colNombre, $colDireccion, $colTelefono, $colFecha) VALUES (?, ?, ?, ?, ?, ?)";
         $queryInsertCliente = $conexionDB->prepare($sqlInsert);
         if ($queryInsertCliente) {
-            $queryInsertCliente->bind_param("sssss", $dniCliente, $nombreCliente, $direccionCliente, $telefonoCliente, $fechaReg);
+            $queryInsertCliente->bind_param("ssssss", $dniCliente, $rucCliente, $nombreCliente, $direccionCliente, $telefonoCliente, $fechaReg);
             if ($queryInsertCliente->execute()) {
                 $idCliente = $queryInsertCliente->insert_id;
             }
@@ -75,10 +78,10 @@
         }
 
         if ($idCliente === null) {
-            $sqlInsertFallback = "INSERT INTO $tablaClientes ($colDni, $colNombre, $colDireccion, $colTelefono) VALUES (?, ?, ?, ?)";
+            $sqlInsertFallback = "INSERT INTO $tablaClientes ($colDni, $colRuc, $colNombre, $colDireccion, $colTelefono) VALUES (?, ?, ?, ?, ?)";
             $queryInsertFb = $conexionDB->prepare($sqlInsertFallback);
             if ($queryInsertFb) {
-                $queryInsertFb->bind_param("ssss", $dniCliente, $nombreCliente, $direccionCliente, $telefonoCliente);
+                $queryInsertFb->bind_param("sssss", $dniCliente, $rucCliente, $nombreCliente, $direccionCliente, $telefonoCliente);
                 if ($queryInsertFb->execute()) {
                     $idCliente = $queryInsertFb->insert_id;
                 }

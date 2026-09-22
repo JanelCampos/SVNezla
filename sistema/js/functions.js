@@ -994,6 +994,7 @@ function mostrarFormulario(idFormulario, id){
                 document.getElementById('idClienteEditar').value = data.datos.Id_Cliente;
                 document.getElementById('nombreClienteEditar').value = data.datos.Nombre;
                 document.getElementById('dniClienteEditar').value = data.datos.Dni;
+                document.getElementById('dniClienteRuc').value = data.datos.ruc;
                 document.getElementById('telefonoClienteEditar').value = data.datos.Telefono;
                 document.getElementById('direccionClienteEditar').value = data.datos.direccion;
                 document.getElementById('fecha_registroClienteEditar').value = data.datos.Fecha_Registro;
@@ -1455,6 +1456,7 @@ async function get_articulo(id) {
         .then(data => {
             if(data === null){
                 document.getElementById('idCliente').value = '';
+                document.getElementById('rucCliente').value = '';
                 document.getElementById('nombreCliente').value = '';
                 document.getElementById('direccionCliente').value = '';
                 document.getElementById('telefonoCliente').value = '';
@@ -1466,6 +1468,7 @@ async function get_articulo(id) {
             }else{
                 document.getElementById('idCliente').value = data.Id_Cliente;
                 document.getElementById('dniCliente').value = data.Dni;
+                document.getElementById('rucCliente').value = data.ruc;
                 document.getElementById('nombreCliente').value = data.Nombre;
                 document.getElementById('direccionCliente').value = data.Direccion;
                 document.getElementById('telefonoCliente').value = data.Telefono;
@@ -1484,6 +1487,7 @@ async function get_articulo(id) {
             traerClienteVenta(dniCliente);
         }else{
             document.getElementById('idCliente').value = '';
+            document.getElementById('rucCliente').value = '';
             document.getElementById('nombreCliente').value = '';
             document.getElementById('direccionCliente').value = '';
             document.getElementById('telefonoCliente').value = '';
@@ -1652,6 +1656,7 @@ function quitarCliente(){
     .then(data => {
         if(data.resultado){
             $('#dniCliente').removeAttr('disabled');
+            $('#rucCliente').removeAttr('disabled');
             $('#nombreCliente').removeAttr('disabled');
             $('#direccionCliente').removeAttr('disabled');
             $('#telefonoCliente').removeAttr('disabled');
@@ -1659,6 +1664,7 @@ function quitarCliente(){
             $('#registrarCliente').removeAttr('disabled');
 
             document.getElementById('dniCliente').value = '';
+            document.getElementById('rucCliente').value = '';
             document.getElementById('nombreCliente').value = '';
             document.getElementById('direccionCliente').value = '';
             document.getElementById('telefonoCliente').value = '';
@@ -1674,14 +1680,16 @@ function añadirCliente(){
     var dniCliente = $('#dniCliente').val();
     var nombreCliente = $('#nombreCliente').val();
     if(dniCliente !== '' && nombreCliente !== ''){
+        var rucCliente = $('#rucCliente').val();
         var direccionCliente = $('#direccionCliente').val();
         var telefonoCliente = $('#telefonoCliente').val();
         var fechaRegistro = $('#fechaRegistroCliente').val();
-        fetch('../operaciones/añadir_cliente_temp.php?dni='+dniCliente+'&nombre='+nombreCliente+'&direccion='+direccionCliente+'&telefono='+telefonoCliente+'&fecha='+fechaRegistro)
+        fetch('../operaciones/añadir_cliente_temp.php?dni='+dniCliente+'&ruc='+rucCliente+'&nombre='+nombreCliente+'&direccion='+direccionCliente+'&telefono='+telefonoCliente+'&fecha='+fechaRegistro)
         .then(response => response.json())
         .then(data => {
             mostrarAlertaExitoTiempo('Cliente añadido correctamente');
             $('#dniCliente').attr('disabled','disabled');
+            $('#rucCliente').attr('disabled','disabled');
             $('#nombreCliente').attr('disabled','disabled');
             $('#direccionCliente').attr('disabled','disabled');
             $('#telefonoCliente').attr('disabled','disabled');
@@ -2499,6 +2507,7 @@ function buscarVenta(page = 1){
                     <td>${item.Fecha}</td>
                     <td>${item.nempl}</td>
                     <td>${item.dniCliente}</td>
+                    <td>${item.ruc}</td>
                     <td>${item.Nombre}</td>
                     <td>S/. ${item.Total}</td>
                     ${rolUsuario == 1 ? `<td>S/. ${item.utilidad}</td>` : ""}
@@ -2585,6 +2594,7 @@ function buscarVentaDia(page = 1){
                     <td>${item.Fecha}</td>
                     <td>${item.nempl}</td>
                     <td>${item.dniCliente}</td>
+                    <td>${item.ruc}</td>
                     <td>${item.Nombre}</td>
                     <td>S/. ${item.Total}</td>
                     ${rolUsuario == 1 ? `<td>S/. ${item.utilidad}</td>` : ""}
@@ -2701,6 +2711,7 @@ function buscarVentaMes(page = 1){
                     <td>${item.Fecha}</td>
                     <td>${item.nempl}</td>
                     <td>${item.dniCliente}</td>
+                    <td>${item.ruc}</td>
                     <td>${item.Nombre}</td>
                     <td>S/. ${item.Total}</td>
                     ${rolUsuario == 1 ? `<td>S/. ${item.utilidad}</td>` : ""}
@@ -3597,6 +3608,7 @@ function obtenerFiltrosClientes() {
 
 function buscarCliente(page = 1){
     var filtros = obtenerFiltrosClientes();
+    console.log(filtros);
     const rolUsuario = document.getElementById('rol').dataset.rol;
     fetch('../clientes/buscar_cliente.php', {
         method: 'POST',
@@ -3615,6 +3627,7 @@ function buscarCliente(page = 1){
             data.datos.forEach(function(data) {
                 var fila = `<tr>
                     <td><a href="../operaciones/venta_articulo.php?dni=${data.Dni}">${data.Dni}</a></td>
+                    <td>${data.ruc}</td>
                     <td>${data.Nombre}</td>
                     <td>${data.direccion}</td>
                     <td>${data.Telefono}</td>
@@ -3723,6 +3736,7 @@ function editarCliente(){
     var idCliente = $('#idClienteEditar').val();
     var nombreCliente = $('#nombreClienteEditar').val();
     var dniCliente = $('#dniClienteEditar').val();
+    var rucCliente = $('#dniClienteRuc').val();
     var telefonoCliente = $('#telefonoClienteEditar').val();
     var direccionCliente = $('#direccionClienteEditar').val();
     var fechaRegistroCliente = $('#fecha_registroClienteEditar').val();
@@ -3735,6 +3749,7 @@ function editarCliente(){
             idCliente: idCliente,
             nombreCliente: nombreCliente,
             dniCliente: dniCliente,
+            rucCliente: rucCliente,
             telefonoCliente: telefonoCliente,
             direccionCliente: direccionCliente,
             fechaRegistroCliente: fechaRegistroCliente

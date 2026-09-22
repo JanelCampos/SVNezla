@@ -42,8 +42,8 @@ $total_records = $clientData['total_records'];
         <div class="header_container">
             <div class="row g-3 align-items-end">   
                 <div class="col-12 col-md-4 col-lg-3">
-                    <label for="busquedaCliente">Nombre / DNI</label>
-                    <input class="filtrosBusqueda" type="text" name="busquedaCliente" id="busquedaCliente" placeholder="Nombre / DNI" value="<?php echo htmlspecialchars($busquedaCliente); ?>">
+                    <label for="busquedaCliente">Nombre / DNI / RUC</label>
+                    <input class="filtrosBusqueda" type="text" name="busquedaCliente" id="busquedaCliente" placeholder="Nombre / DNI / RUC" value="<?php echo htmlspecialchars($busquedaCliente); ?>">
                 </div>
                 <div class="col-12 col-md-4 col-lg-3">
                     <label for="filtrosVarios">Ranking</label>
@@ -102,6 +102,7 @@ $total_records = $clientData['total_records'];
                 <thead>
                     <tr>
                         <th>DNI</th>
+                        <th>RUC</th>
                         <th>Nombre y apellidos</th>
                         <th>Direccion</th>
                         <th>Telefono</th>
@@ -119,6 +120,7 @@ $total_records = $clientData['total_records'];
                         <?php foreach ($rows as $data) { ?>
                             <tr>
                                 <td><a href="../operaciones/venta_articulo.php?dni=<?php echo $data['Dni']; ?>"><?php echo $data['Dni']; ?></a></td>
+                                <td><?php echo $data['ruc']; ?></td>
                                 <td><?php echo htmlspecialchars($data['Nombre']); ?></td>
                                 <td><?php echo htmlspecialchars($data['direccion']); ?></td>
                                 <td><?php echo htmlspecialchars((string)$data['Telefono']); ?></td>
@@ -207,6 +209,10 @@ $total_records = $clientData['total_records'];
                         <div class="mb-3">
                             <label for="dniClienteEditar">Dni</label>
                             <input type="number" name="dniClienteEditar" id="dniClienteEditar" placeholder="Ingrese el DNI" oninput="limitarDigitos(this,8)">
+                        </div>
+                        <div class="mb-3">
+                            <label for="dniClienteRuc">RUC</label>
+                            <input type="number" name="dniClienteRuc" id="dniClienteRuc" placeholder="Ingrese el RUC">
                         </div>
                         <div class="mb-3">
                             <label for="telefonoClienteEditar">Telefono</label>

@@ -5,7 +5,7 @@ header('Content-Type: application/json');
 // Obtener los datos POST enviados
 $input = json_decode(file_get_contents('php://input'), true);
 
-$busqueda = isset($input['busqueda']) ? '%' . $conexionDB->real_escape_string($input['busqueda']) . '%' : '%';
+$busqueda = isset($input['busqueda']) ? trim($input['busqueda']) : '';
 $nombreProducto = isset($input['nombreProducto']) ? $input['nombreProducto'] : '';
 $medioPago = isset($input['medioPago']) ? $input['medioPago'] : '';
 $estado = isset($input['estado']) ? $input['estado'] : '';
@@ -21,31 +21,57 @@ $start_from = ($current_page - 1) * $results_per_page;
 
 // Base de la consulta
 $consulta = "
-    SELECT v.IdVenta, v.Fecha, v.Cod_Caja, v.dniCliente, cl.Nombre, v.Total, v.Estado, v.Medio_Pago, 
-            v.saldo, c.Cod_Empleado as empl, e.Nombre as nempl, v.utilidad, dva.nombreArticulo
-    FROM ventas v 
-    INNER JOIN caja c ON v.Cod_Caja = c.IdCaja
-    INNER JOIN empleados e ON c.Cod_Empleado = e.IdEmpleado
-    INNER JOIN clientes cl ON cl.Dni = v.dniCliente
-    INNER JOIN detalle_venta_articulos dva ON dva.Cod_Venta = v.IdVenta
+    SELECT 
+        v.IdVenta,
+        v.Fecha,
+        v.Cod_Caja,
+        v.dniCliente,
+        cl.Nombre,
+        v.Total,
+        v.Estado,
+        v.Medio_Pago,
+        v.saldo,
+        c.Cod_Empleado AS empl,
+        e.Nombre AS nempl,
+        v.utilidad,
+        cl.ruc
+    FROM ventas v
+    INNER JOIN caja c ON v.Cod_Caja = c.IdCaja 
+    INNER JOIN empleados e ON c.Cod_Empleado = e.IdEmpleado 
+    INNER JOIN clientes cl ON cl.Dni = v.dniCliente 
     WHERE 1=1";
 
 $tipos = "";
 $params = [];
 
 // Agregar condiciones de búsqueda
-if (!empty($busqueda)) {
-    $consulta .= " AND (v.IdVenta LIKE ? OR v.dniCliente LIKE ? OR cl.Nombre LIKE ?)";
-    $tipos .= "sss";
-    $params[] = "%" . $busqueda . "%";
-    $params[] = "%" . $busqueda . "%";
-    $params[] = $busqueda;
+if ($busqueda !== '') { 
+    $consulta .= " AND (
+        v.IdVenta LIKE ? 
+        OR v.dniCliente LIKE ? 
+        OR cl.Nombre LIKE ? 
+        OR cl.ruc LIKE ?
+    )"; 
+    
+    $tipos .= "ssss"; 
+    
+    $valorBusqueda = "%" . $busqueda . "%";
+    
+    $params[] = $valorBusqueda;
+    $params[] = $valorBusqueda;
+    $params[] = $valorBusqueda;
+    $params[] = $valorBusqueda;
 }
 
-if (!empty($nombreProducto)) {
-    $consulta .= " AND dva.nombreArticulo LIKE ?";
-    $tipos .= "s";
-    $params[] = "%" . $nombreProducto . "%";
+if (!empty($nombreProducto)) { 
+    $consulta .= " AND EXISTS (
+        SELECT 1
+        FROM detalle_venta_articulos dva
+        WHERE dva.Cod_Venta = v.IdVenta
+        AND dva.nombreArticulo LIKE ?
+    )"; 
+    $tipos .= "s"; 
+    $params[] = "%" . $nombreProducto . "%"; 
 }
 
 if (!empty($medioPago)) {
@@ -117,25 +143,39 @@ if ($query->execute()) {
             INNER JOIN caja c ON v.Cod_Caja = c.IdCaja
             INNER JOIN empleados e ON c.Cod_Empleado = e.IdEmpleado
             INNER JOIN clientes cl ON cl.Dni = v.dniCliente
-            INNER JOIN detalle_venta_articulos dva ON dva.Cod_Venta = v.IdVenta
             WHERE 1=1";
 
         $count_tipos = "";
         $count_params = [];
 
         // Agregar condiciones de búsqueda
-        if (!empty($busqueda)) {
-            $count_query .= " AND (v.IdVenta LIKE ? OR v.dniCliente LIKE ? OR cl.Nombre LIKE ?)";
-            $count_tipos .= "sss";
-            $count_params[] = "%" . $busqueda . "%";
-            $count_params[] = "%" . $busqueda . "%";
-            $count_params[] = $busqueda;
+        if ($busqueda !== '') { 
+            $count_query .= " AND (
+                v.IdVenta LIKE ? 
+                OR v.dniCliente LIKE ? 
+                OR cl.Nombre LIKE ? 
+                OR cl.ruc LIKE ?
+            )"; 
+            
+            $count_tipos .= "ssss"; 
+            
+            $valorBusqueda = "%" . $busqueda . "%";
+            
+            $count_params[] = $valorBusqueda;
+            $count_params[] = $valorBusqueda;
+            $count_params[] = $valorBusqueda;
+            $count_params[] = $valorBusqueda;
         }
 
-        if (!empty($nombreProducto)) {
-            $count_query .= " AND dva.nombreArticulo LIKE ?";
-            $count_tipos .= "s";
-            $count_params[] = $nombreProducto;
+        if (!empty($nombreProducto)) { 
+            $count_query .= " AND EXISTS (
+                SELECT 1
+                FROM detalle_venta_articulos dva
+                WHERE dva.Cod_Venta = v.IdVenta
+                AND dva.nombreArticulo LIKE ?
+            )"; 
+            $count_tipos .= "s"; 
+            $count_params[] = "%" . $nombreProducto . "%"; 
         }
 
         if (!empty($medioPago)) {

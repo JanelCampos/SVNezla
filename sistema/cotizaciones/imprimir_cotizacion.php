@@ -25,6 +25,7 @@
     $tablaClientes = 'clientes';
     $colCliId = 'Id_Cliente';
     $colCliDni = 'Dni';
+    $colCliRuc = 'ruc';
     $colCliNombre = 'Nombre';
     $colCliDir = 'direccion';
     $colCliTel = 'Telefono';
@@ -34,6 +35,7 @@
         $tablaClientes = 'cliente';
         $colCliId = 'IdCliente';
         $colCliDni = 'dniCliente';
+        $colCliRuc = 'rucCliente';
         $colCliNombre = 'nombreCliente';
         $colCliDir = 'direccionCliente';
         $colCliTel = 'telefonoCliente';
@@ -44,7 +46,7 @@
     $sqlCot = "SELECT c.*, 
                     cl.$colCliDni AS DniCliente, cl.$colCliNombre AS NombreCliente, 
                     cl.$colCliDir AS DireccionCliente, cl.$colCliTel AS TelefonoCliente,
-                    e.Nombre AS NombreEmpleado
+                    e.Nombre AS NombreEmpleado, cl.$colCliRuc AS RucCliente
                FROM cotizaciones c
                LEFT JOIN $tablaClientes cl ON c.Cod_Cliente = cl.$colCliId
                LEFT JOIN empleados e ON c.Cod_Empleado = e.IdEmpleado
@@ -99,6 +101,7 @@
         echo '<tr><td colspan="4"><strong>Fecha emisión:</strong></td><td colspan="4">' . date('d/m/Y H:i', strtotime($cotizacion['Fecha'])) . '</td></tr>';
         echo '<tr><td colspan="4"><strong>Cliente:</strong></td><td colspan="4">' . htmlspecialchars($cotizacion['NombreCliente']) . '</td></tr>';
         echo '<tr><td colspan="4"><strong>DNI:</strong></td><td colspan="4">' . htmlspecialchars($cotizacion['DniCliente']) . '</td></tr>';
+        echo '<tr><td colspan="4"><strong>RUC:</strong></td><td colspan="4">' . htmlspecialchars($cotizacion['RucCliente']) . '</td></tr>';
         echo '<tr><td colspan="4"><strong>Dirección:</strong></td><td colspan="4">' . htmlspecialchars($cotizacion['DireccionCliente']) . '</td></tr>';
         echo '<tr><td colspan="4"><strong>Teléfono:</strong></td><td colspan="4">' . htmlspecialchars($cotizacion['TelefonoCliente']) . '</td></tr>';
         if (!empty($cotizacion['VigenciaHasta'])) {
@@ -241,6 +244,11 @@
         $pdf->Cell($wColLbl, 6, 'DNI:', 0, 0);
         $pdf->SetFont('Arial', 'B', 9);
         $pdf->Cell($wColVal, 6, $cotizacion['DniCliente'], 0, 1);
+        $pdf->SetFont('Arial', '', 9);
+
+        $pdf->Cell($wColLbl, 6, 'RUC:', 0, 0);
+        $pdf->SetFont('Arial', 'B', 9);
+        $pdf->Cell($wColVal, 6, $cotizacion['RucCliente'], 0, 1);
         $pdf->SetFont('Arial', '', 9);
 
         $pdf->Cell($wColLbl, 6, utf8_decode('Dirección:'), 0, 0);
@@ -494,6 +502,18 @@
             0,
             5,
             $cotizacion['DniCliente'],
+            0,
+            1
+        );
+
+        $pdf->SetFont('Arial', '', 8);
+
+        $pdf->Cell(25, 5, 'RUC:', 0, 0);
+        $pdf->SetFont('Arial', 'B', 8);
+        $pdf->Cell(
+            0,
+            5,
+            $cotizacion['RucCliente'],
             0,
             1
         );

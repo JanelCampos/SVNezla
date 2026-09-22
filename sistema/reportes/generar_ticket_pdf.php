@@ -52,10 +52,13 @@ if (isset($_GET['idVenta'])) {
     $pdf->SetFont('Arial', '', 7);
     $fecha = isset($datosVenta[0]['Fecha']) ? utf8_decode($datosVenta[0]['Fecha']) : '';
     $cliente = isset($datosVenta[0]['cliente']) ? utf8_decode($datosVenta[0]['cliente']) : '';
+    $dni = isset($datosVenta[0]['Dni']) ? utf8_decode($datosVenta[0]['Dni']) : '';
+    $ruc = isset($datosVenta[0]['ruc']) ? utf8_decode($datosVenta[0]['ruc']) : '';
     $vendedor = isset($datosVenta[0]['vendedor']) ? utf8_decode($datosVenta[0]['vendedor']) : '';
 
     $pdf->Cell($printableWidth, 4, 'Fecha: ' . $fecha, 0, 1);
     $pdf->Cell($printableWidth, 4, 'Cliente: ' . $cliente, 0, 1);
+    $pdf->Cell($printableWidth, 4, 'Dni / Ruc: ' . $dni . ' - '.$ruc, 0, 1);
     $pdf->Cell($printableWidth, 4, 'Vendedor: ' . $vendedor, 0, 1);
     
     $pdf->Ln(4);

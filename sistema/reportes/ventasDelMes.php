@@ -11,7 +11,7 @@
     $current_page = isset($_GET['page']) ? intval($_GET['page']) : 1;
     $consulta = "
         SELECT v.IdVenta, v.Fecha, v.Cod_Caja, v.dniCliente, cl.Nombre, v.Total, v.Estado, v.saldo, v.Medio_Pago,
-        c.Cod_Empleado as empl, e.Nombre as nempl, v.utilidad
+        c.Cod_Empleado as empl, e.Nombre as nempl, v.utilidad, cl.ruc
         FROM ventas v 
         INNER JOIN caja c ON v.Cod_Caja = c.IdCaja
         INNER JOIN empleados e ON c.Cod_Empleado = e.IdEmpleado
@@ -121,7 +121,8 @@
                         <th>Id</th>
                         <th>Fecha / Hora: Venta</th>
                         <th>ID-Vendedor</th>
-                        <th>DNI Cliente</th>
+                        <th>DNI</th>
+                        <th>RUC</th>
                         <th>Nombre cliente</th>
                         <th>Total</th>
                         <?php if($_SESSION['rol'] == 1){ ?>
@@ -145,6 +146,7 @@
                                     <td><?php echo date("d-m-Y H:i:s", strtotime($data["Fecha"])); ?></td>
                                     <td><?php echo $data["empl"]; ?>-<?php echo $data["nempl"]; ?></td>
                                     <td><?php echo $data['dniCliente']; ?></td>
+                                    <td><?php echo $data['ruc']; ?></td>
                                     <td><?php echo $data['Nombre']; ?></td>
                                     <td>S/. <?php echo $data["Total"]; ?></td>
                                     <?php if($_SESSION['rol'] == 1){ ?>

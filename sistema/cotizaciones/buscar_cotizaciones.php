@@ -75,7 +75,8 @@ $sql = "SELECT c.IdCotizacion,
                e.Nombre as NombreEmpleado, 
                c.Total,  
                c.VigenciaHasta, 
-               c.Observaciones 
+               c.Observaciones,
+               cl.ruc as RucCliente 
         FROM cotizaciones c 
         LEFT JOIN clientes cl ON cl.Id_Cliente = c.Cod_Cliente 
         LEFT JOIN empleados e ON e.IdEmpleado = c.Cod_Empleado 
@@ -99,6 +100,7 @@ if ($stmt) {
             'Fecha' => $fila['Fecha'],
             'NombreCliente' => $fila['NombreCliente'],
             'DniCliente' => $fila['DniCliente'],
+            'RucCliente' => $fila['RucCliente'],
             'NombreEmpleado' => $fila['NombreEmpleado'],
             'Total' => floatval($fila['Total']),
             'VigenciaHasta' => $fila['VigenciaHasta'],

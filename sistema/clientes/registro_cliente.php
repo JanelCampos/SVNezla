@@ -11,6 +11,7 @@
 
             $nombre = $_POST['nombre'];
             $dni = $_POST['dni'];
+            $ruc = $_POST['ruc'];
             $telefono = $_POST['telefono'];
             $direccion = $_POST['direccion'];
             $fecha_registro = $_POST['fecha_registro'];
@@ -18,16 +19,16 @@
             $montoCompras = 0;
             $gananciaGenerada = 0;
         
-            $query = mysqli_query($conexionDB,"SELECT * FROM clientes WHERE Dni = '$dni' ");
+            $query = mysqli_query($conexionDB,"SELECT * FROM clientes WHERE Dni = '$dni' OR ruc = $dni");
             $row = mysqli_num_rows($query);
             // $result = mysqli_fetch_array($query);
 
             if($row > 0){
-                $alert = '<p class="alert alert-danger">El DNI ya existe.</p>';
+                $alert = '<p class="alert alert-danger">El DNI / RUC ya existe.</p>';
                 
             } else {
-                $query_insert = mysqli_query($conexionDB,"INSERT INTO clientes(Nombre,Dni,Telefono,direccion,Fecha_Registro,cantidadCompras,montoCompras,gananciaGenerada)
-                                                        VALUES('$nombre','$dni','$telefono','$direccion','$fecha_registro',$cantidadCompras,$montoCompras,$gananciaGenerada)");
+                $query_insert = mysqli_query($conexionDB,"INSERT INTO clientes(Nombre,Dni, ruc, Telefono,direccion,Fecha_Registro,cantidadCompras,montoCompras,gananciaGenerada)
+                                                        VALUES('$nombre','$dni','$ruc','$telefono','$direccion','$fecha_registro',$cantidadCompras,$montoCompras,$gananciaGenerada)");
                 header("Location: lista_clientes.php");
         }
         mysqli_close($conexionDB);
@@ -62,14 +63,18 @@
                         <input type="number" name="dni" id="dni" placeholder="Ingrese el DNI" oninput="limitarDigitos(this,8)">
                     </div>
                     <div class="col-md-3 mb-3">
+                        <label for="ruc">RUC</label>
+                        <input type="number" name="ruc" id="ruc" placeholder="Ingrese el RUC">
+                    </div>
+                    <div class="col-md-3 mb-3">
                         <label for="telefono">Teléfono</label>
                         <input type="number" name="telefono" id="telefono" placeholder="Ingrese un Teléfono" oninput="limitarDigitos(this,9)">
                     </div>
-                    <div class="col-md-6 mb-3">
+                    <div class="col-md-4 mb-3">
                         <label for="direccion">Dirección</label>
                         <input type="text" name="direccion" id="direccion" placeholder="Ingrese la dirección">
                     </div>
-                    <div class="col-md-6 mb-3">
+                    <div class="col-md-4 mb-3">
                         <label for="fecha_registro">Fecha de registro</label>
                         <input type="date" name="fecha_registro" id="fecha_registro" value="<?php echo date('Y-m-d'); ?>">
                     </div>

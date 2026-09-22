@@ -7,6 +7,7 @@
     $idCliente = isset($input['idCliente']) ? $input['idCliente'] : null;
     $nombreCliente = isset($input['nombreCliente']) ? $input['nombreCliente'] : null;
     $dniCliente = isset($input['dniCliente']) ? $input['dniCliente'] : null;
+    $rucCliente = isset($input['rucCliente']) ? $input['rucCliente'] : null;
     $telefonoCliente = isset($input['telefonoCliente']) ? $input['telefonoCliente'] : null;
     $direccionCliente = isset($input['direccionCliente']) ? $input['direccionCliente'] : null;
     $fechaRegistroCliente = isset($input['fechaRegistroCliente']) ? $input['fechaRegistroCliente'] : null;
@@ -14,10 +15,10 @@
     if($nombreCliente != '' && $dniCliente != '' & $fechaRegistroCliente != ''){
         $query_update = $conexionDB->prepare("
             UPDATE clientes
-            SET Nombre = ?, Dni = ?, Telefono = ?, direccion = ?, Fecha_Registro = ?
+            SET Nombre = ?, Dni = ?, ruc = ?, Telefono = ?, direccion = ?, Fecha_Registro = ?
             WHERE Id_Cliente = ?
         ");
-        $query_update->bind_param("sssssi",$nombreCliente,$dniCliente,$telefonoCliente,$direccionCliente,$fechaRegistroCliente,$idCliente);
+        $query_update->bind_param("ssssssi",$nombreCliente,$dniCliente, $rucCliente, $telefonoCliente,$direccionCliente,$fechaRegistroCliente,$idCliente);
         if($query_update->execute()){
             echo json_encode(['resultado' => true, 'mensaje' => 'El cliente ha sido actualizado']);
 

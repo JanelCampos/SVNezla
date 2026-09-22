@@ -5,11 +5,11 @@
     {
         function Header()
         {
-        $this->Image('../../img/pachacutec.png',15,5,30);
+        $this->Image('../../img/pachacutec.png',15,5,20);
         $this->SetFont('Arial','B',16);
         $this->Cell(30);
-        $this->Cell(120,10,'LISTADO GENERAL',0,0,'C');
-        $this->Image('../../img/pachacutec.png',160,5,30);
+        $this->Cell(220,30,'LISTADO GENERAL',0,0,'C');
+        $this->Image('../../img/pachacutec.png',250,5,20);
 
                 //   x   y    texto    salto de línea      C centrado
         $this->Ln(20);

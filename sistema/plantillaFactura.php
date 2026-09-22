@@ -49,6 +49,7 @@ class facturaPDF extends FPDF
     private $nombreven = '';
 
     private $dnisoc = '';
+    private $rucsoc = '';
     private $telefonoCliente = '';
     private $direccionCliente = '';
 
@@ -101,6 +102,7 @@ class facturaPDF extends FPDF
                 v.dniCliente,
 
                 s.Dni,
+                s.ruc,
                 s.Nombre,
                 s.Telefono,
                 s.direccion,
@@ -142,6 +144,7 @@ class facturaPDF extends FPDF
             $this->nombreven = $dataventa['empleado'];
 
             $this->dnisoc = $dataventa['Dni'];
+            $this->rucsoc = $dataventa['ruc'];
 
             $this->telefonoCliente =
                 $dataventa['Telefono'];
@@ -609,7 +612,7 @@ class facturaPDF extends FPDF
         $this->Cell(
             18,
             5,
-            'RUC/DNI:',
+            'DNI:',
             0,
             0
         );
@@ -617,22 +620,21 @@ class facturaPDF extends FPDF
         $this->SetFont('Arial', '', 8);
 
         $this->Cell(
-            50,
+            20,
             5,
             $this->dnisoc,
             0,
             0
         );
 
-
-        // Teléfono
-
+        $this->SetXY(70, 77);
+        //ruc
         $this->SetFont('Arial', 'B', 8);
 
         $this->Cell(
             18,
             5,
-            'Telefono:',
+            'RUC:',
             0,
             0
         );
@@ -640,9 +642,9 @@ class facturaPDF extends FPDF
         $this->SetFont('Arial', '', 8);
 
         $this->Cell(
-            52,
+            20,
             5,
-            $this->telefonoCliente,
+            $this->rucsoc,
             0,
             0
         );
@@ -676,6 +678,30 @@ class facturaPDF extends FPDF
             ),
             0,
             1
+        );
+
+        $this->SetXY(70, 83);
+
+        // Teléfono
+
+        $this->SetFont('Arial', 'B', 8);
+
+        $this->Cell(
+            18,
+            5,
+            'Telefono:',
+            0,
+            0
+        );
+
+        $this->SetFont('Arial', '', 8);
+
+        $this->Cell(
+            162,
+            5,
+            $this->telefonoCliente,
+            0,
+            0
         );
 
 

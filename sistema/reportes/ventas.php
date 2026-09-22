@@ -9,7 +9,7 @@
     $results_per_page = 10;
     $current_page = isset($_GET['page']) ? intval($_GET['page']) : 1;
     $consulta = "
-        SELECT v.IdVenta, v.Fecha, v.Cod_Caja, v.dniCliente, cl.Nombre, v.Total, v.Estado, v.saldo, v.Medio_Pago,
+        SELECT v.IdVenta, v.Fecha, v.Cod_Caja, v.dniCliente, cl.Nombre, cl.ruc, v.Total, v.Estado, v.saldo, v.Medio_Pago,
         c.Cod_Empleado as empl, e.Nombre as nempl, v.utilidad
         FROM ventas v 
         INNER JOIN caja c ON v.Cod_Caja = c.IdCaja
@@ -69,7 +69,7 @@
             <div class="row g-3 align-items-end">   
                 <div class="col-12 col-md-4 col-lg-3">
                     <label for="busquedaVenta">Id / Dni / Nombre Cliente</label>
-                    <input class="filtrosBusqueda" type="text" name="busquedaVenta" id="busquedaVenta" placeholder="Id / Dni Cliente / Nombre Cliente">
+                    <input class="filtrosBusqueda" type="text" name="busquedaVenta" id="busquedaVenta" placeholder="Id / Dni Cliente / Nombre Cliente / RUC">
                 </div>
                 <div class="col-12 col-md-4 col-lg-3">
                     <label for="busquedaNombreProducto">Nombre de Producto</label>
@@ -144,7 +144,8 @@
                         <th>Id</th>
                         <th>Fecha / Hora: Venta</th>
                         <th>ID-Vendedor</th>
-                        <th>DNI Cliente</th>
+                        <th>DNI</th>
+                        <th>RUC</th>
                         <th>Nombre cliente</th>
                         <th>Total</th>
                         <?php if($_SESSION['rol'] == 1){ ?>
@@ -168,6 +169,7 @@
                                     <td><?php echo date("d-m-Y H:i:s", strtotime($data["Fecha"])); ?></td>
                                     <td><?php echo $data["empl"]; ?>-<?php echo $data["nempl"]; ?></td>
                                     <td><?php echo $data['dniCliente']; ?></td>
+                                    <td><?php echo $data['ruc']; ?></td>
                                     <td><?php echo $data['Nombre']; ?></td>
                                     <td>S/. <?php echo $data["Total"]; ?></td>
                                     <?php if($_SESSION['rol'] == 1){ ?>
