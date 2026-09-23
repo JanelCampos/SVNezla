@@ -79,7 +79,6 @@
                                     <tr>
                                         <th>Nombre</th>
                                         <th>Cant.</th>
-                                        <th>UdM</th>
                                         <th>Precio</th>
                                         <th>Dto%</th>
                                         <th>SubTotal</th>
@@ -90,7 +89,7 @@
                                 </tbody>
                                 <tfoot>
                                     <tr>
-                                        <td colspan="4" class="text-end"><strong>Total:</strong></td>
+                                        <td colspan="3" class="text-end"><strong>Total:</strong></td>
                                         <td colspan="2">
                                             <div class="input-group">
                                                 <span class="input-group-text">S/.</span>
@@ -100,7 +99,7 @@
                                         <td></td>
                                     </tr>
                                     <tr>
-                                        <td colspan="7" class="text-end">
+                                        <td colspan="6" class="text-end">
                                             <button class="btn btn-success" type="button" onclick="guardarCotizacion()">Guardar cotización</button>
                                             <button class="btn btn-warning" type="button" onclick="limpiarDetalleCotizacion()">Limpiar todo</button>
                                         </td>
@@ -139,6 +138,16 @@
                             <input type="number" id="stockProductoCot" name="stockProductoCot" class="form-control" readonly>
                         </div>
                         <div class="col-md-6">
+                            <label for="unidadCompraMostrar" class="form-label">Unidad de compra</label>
+                            <input type="number" id="unidadCompraMostrar" name="unidadCompraMostrar" class="form-control" readonly>
+                        </div>
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-md-6">
+                            <label for="precioMinimoMostrar" class="form-label">Precio mínimo</label>
+                            <input type="number" id="precioMinimoMostrar" name="precioMinimoMostrar" class="form-control" readonly>
+                        </div>
+                        <div class="col-md-6">
                             <label for="unidadVenta" class="form-label">Unidad de venta</label>
                             <select id="unidadVenta" name="unidadVenta" class="form-select" onchange="cambiarUnidadVentaCotizacion()">
                                 <option value="">Seleccione</option>
@@ -150,12 +159,6 @@
                             <label for="precioVenta" class="form-label">Precio de venta (UdM)</label>
                             <input type="number" id="precioVenta" name="precioVenta" step="0.01" class="form-control" required oninput="calcularDescuentoVentaCotizacion()">
                         </div>
-                        <div class="col-md-6">
-                            <label for="precioMinimoMostrar" class="form-label">Precio mínimo</label>
-                            <input type="number" id="precioMinimoMostrar" name="precioMinimoMostrar" class="form-control" readonly>
-                        </div>
-                    </div>
-                    <div class="row g-2 mb-3">
                         <div class="col-md-6">
                             <label for="stockVenta" class="form-label">Cantidad</label>
                             <input type="number" id="stockVenta" name="stockVenta" required value="1" min="0.01" step="0.01" class="form-control" oninput="calcularDescuentoVentaCotizacion()">
@@ -343,6 +346,7 @@
                         var precioMinimo = parseFloat(data.Precio_Minimo) || 0;
                         document.getElementById('precioMinimoArticulo').value = precioMinimo.toFixed(2);
                         document.getElementById('precioMinimoMostrar').value = precioMinimo.toFixed(2);
+                        document.getElementById('unidadCompraMostrar').value = data.Precio_Compra;
                         var unidadBase = data.Unidad_Base || 'unidad';
                         var selectUdM = document.getElementById('unidadVenta');
                         selectUdM.innerHTML = '';
@@ -524,16 +528,14 @@
                 const nombreArticulo = item.nombreArticulo || '';
                 const cantidad = parseFloat(item.cantidad) || 0;
                 const precioUnitario = parseFloat(item.PrecioConDescuento != null && item.PrecioConDescuento > 0 ? item.PrecioConDescuento : item.precio_venta) || 0;
-                const unidad = item.Unidad || '-';
                 const porcentajeDto = parseFloat(item.PorcentajeDescuento) || 0;
                 const subTotal = cantidad * precioUnitario;
 
                 totalCotizacion += subTotal;
                 resultadosHtml += `
                     <tr>
-                        <td class="text-truncate" style="max-width:180px;" title="${nombreArticulo}">${nombreArticulo}</td>
+                        <td class="text-wrap" style="max-width:180px; overflow-wrap: break-word;" title="${nombreArticulo}">${nombreArticulo}</td>
                         <td>${cantidad}</td>
-                        <td>${unidad}</td>
                         <td>S/. ${precioUnitario.toFixed(2)}</td>
                         <td>${porcentajeDto > 0 ? porcentajeDto.toFixed(1) + '%' : '-'}</td>
                         <td>S/. ${subTotal.toFixed(2)}</td>

@@ -141,7 +141,6 @@
                                     <tr>
                                         <th>Nombre</th>
                                         <th>Cant.</th>
-                                        <th>UdM</th>
                                         <th>Precio</th>
                                         <th>Dto%</th>
                                         <th>Sub Total</th>
@@ -268,16 +267,16 @@
                             <input type="number" id="stockProducto" name="stockProducto" class="form-control" readonly>
                         </div>
                         <div class="col-md-6">
-                            <label for="unidadVenta" class="form-label">Unidad de venta</label>
-                            <select id="unidadVenta" name="unidadVenta" class="form-select" onchange="cambiarUnidadVenta()">
-                                <option value="">Seleccione</option>
-                            </select>
+                            <label for="unidadCompra" class="form-label">Unidad de compra</label>
+                            <input type="number" id="unidadCompra" name="unidadCompra" class="form-control" readonly>
                         </div>
                     </div>
                     <div class="row g-2 mb-3">
                         <div class="col-md-6">
-                            <label for="precioVenta" class="form-label">Precio de venta (UdM)</label>
-                            <input type="number" id="precioVenta" name="precioVenta" step="0.01" class="form-control" required oninput="calcularDescuentoVenta()">
+                            <label for="unidadVenta" class="form-label">Unidad de venta</label>
+                            <select id="unidadVenta" name="unidadVenta" class="form-select" onchange="cambiarUnidadVenta()">
+                                <option value="">Seleccione</option>
+                            </select>
                         </div>
                         <div class="col-md-6">
                             <label for="precioMinimoMostrar" class="form-label">Precio mínimo</label>
@@ -285,6 +284,10 @@
                         </div>
                     </div>
                     <div class="row g-2 mb-3">
+                        <div class="col-md-6">
+                            <label for="precioVenta" class="form-label">Precio de venta (UdM)</label>
+                            <input type="number" id="precioVenta" name="precioVenta" step="0.01" class="form-control" required oninput="calcularDescuentoVenta()">
+                        </div>
                         <div class="col-md-6">
                             <label for="stockVenta" class="form-label">Cantidad a vender</label>
                             <input type="number" id="stockVenta" name="stockVenta" required value="1" min="0.01" step="0.01" class="form-control" oninput="calcularDescuentoVenta()">

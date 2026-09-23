@@ -58,7 +58,7 @@
                         'Unidad' => !empty($data['Unidad_Base']) ? $data['Unidad_Base'] : 'unidad',
                         'Factor' => 1.00,
                         'PrecioVenta' => $precioBase,
-                        'PrecioMinimo' => $precioBase * 0.5,
+                        'PrecioMinimo' => $precioBase * 0,
                         'EsPredeterminada' => 1,
                         'Predeterminada' => 1
                     ];

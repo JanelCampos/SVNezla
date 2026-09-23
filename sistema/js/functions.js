@@ -824,6 +824,7 @@ function mostrarFormulario(idFormulario, id){
                 var precioMinimo = parseFloat(data.Precio_Minimo) || 0;
                 document.getElementById('precioMinimoArticulo').value = precioMinimo.toFixed(2);
                 document.getElementById('precioMinimoMostrar').value = precioMinimo.toFixed(2);
+                document.getElementById('unidadCompra').value = data.Precio_Compra;
                 var unidadBase = data.Unidad_Base || 'unidad';
                 var selectUdM = document.getElementById('unidadVenta');
                 selectUdM.innerHTML = '';
@@ -1913,15 +1914,13 @@ function mostrarDatosVenta(data) {
         const nombreArticulo = item.nombreArticulo || '';
         const cantidad = parseFloat(item.cantidad) || 0;
         const precioUnitario = parseFloat(item.PrecioConDescuento != null && item.PrecioConDescuento > 0 ? item.PrecioConDescuento : item.precio_venta) || 0;
-        const unidad = item.Unidad || '-';
         const porcentajeDto = parseFloat(item.PorcentajeDescuento) || 0;
         const subTotal = cantidad * precioUnitario;
         totalVenta += subTotal;
         resultadosHtml += `
             <tr>
-                <td class="text-truncate" style="max-width:180px;" title="${nombreArticulo}">${nombreArticulo}</td>
+                <td class="text-wrap" style="max-width:180px; overflow-wrap: break-word;" title="${nombreArticulo}">${nombreArticulo}</td>
                 <td>${cantidad}</td>
-                <td>${unidad}</td>
                 <td>S/. ${precioUnitario.toFixed(2)}</td>
                 <td>${porcentajeDto > 0 ? porcentajeDto.toFixed(1) + '%' : '-'}</td>
                 <td>S/. ${subTotal.toFixed(2)}</td>
@@ -1933,7 +1932,7 @@ function mostrarDatosVenta(data) {
     });
     resultadosHtml += `
         <tr>
-            <td colspan="5" class="text-end"><strong>Total</strong></td>
+            <td colspan="4" class="text-end"><strong>Total</strong></td>
             <td id="totalVenta" data-total="${totalVenta}"><strong>S/. ${totalVenta.toFixed(2)}</strong></td>
             <td></td>
         </tr>
@@ -2051,13 +2050,13 @@ function procesarVenta() {
         if(data.resultado){
             if(data.estado === 'pagado'){
                 // generarPDF(data.dniCliente,data.idVenta);
-                generarTicketVenta(data.idVenta);
+                generarPDF(data.dniCliente,data.idVenta);
                 window.location.replace('../reportes/ventasDelDia.php');
             }else if(data.estado === 'pendiente'){
-                generarTicketVenta(data.idVenta);
+                generarPDF(data.dniCliente,data.idVenta);
                 window.location.replace('../reportes/ventasDelDia.php');
             }else {
-                generarTicketVenta(data.idVenta);
+                generarPDF(data.dniCliente,data.idVenta);
                 window.location.replace('../reportes/ventasDelDia.php');
             }
         }else{
