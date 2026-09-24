@@ -64,7 +64,7 @@
                     </div>
                     <div class="col-md-3 mb-3">
                         <label for="ruc">RUC</label>
-                        <input type="number" name="ruc" id="ruc" placeholder="Ingrese el RUC">
+                        <input type="number" name="ruc" id="ruc" placeholder="Ingrese el RUC" oninput="limitarDigitos(this,11)">
                     </div>
                     <div class="col-md-3 mb-3">
                         <label for="telefono">Teléfono</label>

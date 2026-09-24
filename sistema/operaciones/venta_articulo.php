@@ -99,7 +99,7 @@
                                 <input type="number" id="dniCliente" name="dniCliente" oninput="limitarDigitos(this,8)">
                             <?php } ?>
                             <label for="rucCliente">RUC:</label>
-                            <input type="number" id="rucCliente" name="rucCliente">
+                            <input type="number" id="rucCliente" name="rucCliente" oninput="limitarDigitos(this,11)">
                             <label for="nombreCliente">Nombre:</label>
                             <input type="text" id="nombreCliente" name="nombreCliente">
                             <label for="direccionCliente">Dirección:</label>

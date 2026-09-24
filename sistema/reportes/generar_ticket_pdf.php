@@ -19,6 +19,7 @@ if (isset($_GET['idVenta'])) {
     $datosVenta = obtenerDatosVenta($idVenta);
     $saldo = $datosVenta[0]['saldo'];
     $vuelto = $datosVenta[0]['vuelto'];
+    $importeTotal = $datosVenta[0]['importeTotal'];
 
     if (empty($datosVenta)) {
         echo "No se encontraron datos para la venta.";
@@ -68,21 +69,18 @@ if (isset($_GET['idVenta'])) {
 
     // Reservar anchos: cantidad y precio fijos, resto para nombre
     $qtyWidth = 9;
-    $dsctWidth = 9;                 // ancho en mm para descuento
     $priceWidth = 9;               // ancho en mm para precio
-    $nameWidth = $printableWidth - $qtyWidth - $dsctWidth - $priceWidth;
+    $nameWidth = $printableWidth - $qtyWidth - $priceWidth;
 
     if ($nameWidth < 10) {
         // ajuste mínimo si no hay suficiente espacio
         $qtyWidth = 6;
-        $dsctWidth = 6;                 // ancho en mm para unidad
         $priceWidth = 6;
-        $nameWidth = $printableWidth - $qtyWidth - $priceWidth - $dsctWidth;
+        $nameWidth = $printableWidth - $qtyWidth - $priceWidth;
     }
 
     $pdf->Cell($nameWidth, 5, utf8_decode('Articulo'), 0, 0, 'L');
     $pdf->Cell($qtyWidth, 5, 'Cant', 0, 0, 'L');
-    $pdf->Cell($dsctWidth, 5, 'Dsct', 0, 0, 'L');
     $pdf->Cell($priceWidth, 5, 'Precio', 0, 1, 'R');
     
     $pdf->SetFont('Arial', '', 7);
@@ -91,14 +89,9 @@ if (isset($_GET['idVenta'])) {
         $nombre = isset($item['Nombre']) ? utf8_decode($item['Nombre']) : '';
         $cantidad = isset($item['Cantidad']) ? $item['Cantidad'] : '';
         $unidad = isset($item['Unidad']) ? $item['Unidad'] : '';
-        $porcentajeDescuento = isset($item['porcentajeDescuento']) ? $item['porcentajeDescuento'] : '';
         $precioVenta = floatval($item['precio_venta']);
         if($cantidad > 0 && $cantidad < 1){
             $precioVenta = $item['totalVentaArticulo'];
-        }
-
-        if($porcentajeDescuento > 0){
-            $precioVenta = $item['precioConDescuento'];
         }
 
         // Posición inicial antes del MultiCell
@@ -113,7 +106,6 @@ if (isset($_GET['idVenta'])) {
         // Colocar cantidad y precio en la primera línea del bloque del nombre
         $pdf->SetXY($x + $nameWidth, $y);
         $pdf->Cell($qtyWidth, 4, number_format($cantidad, 1) . ' ' . $unidad, 0, 0, 'R');
-        $pdf->Cell($dsctWidth, 4, number_format($porcentajeDescuento, 1) . '%', 0, 0, 'R');
         $pdf->Cell($priceWidth, 4, number_format($precioVenta, 2), 0, 1,'R');
 
         // Mover el cursor a la línea más baja usada (si el nombre ocupó más de una línea)
@@ -124,6 +116,8 @@ if (isset($_GET['idVenta'])) {
     $pdf->SetFont('Arial', 'B', 9);
     $total = number_format($datosVenta[0]['Total'], 2);
     $pdf->Cell($printableWidth, 6, 'Total: S/. ' . number_format($total, 2), 0, 1, 'R');
+    $pdf->SetFont('Arial', '', 8);
+    $pdf->Cell($printableWidth, 6, 'Importe: S/. ' . number_format($importeTotal, 2), 0, 1, 'R');
     
     if($saldo > 0 ){
         $pdf->SetFont('Arial', '', 8);

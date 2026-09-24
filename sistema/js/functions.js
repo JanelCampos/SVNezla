@@ -1452,17 +1452,18 @@ async function get_articulo(id) {
     })
 
     function traerClienteVenta(dniCliente){
-        fetch('../operaciones/get_cliente.php?dni='+dniCliente)
+        var tipoFiltro = 'dni';
+        fetch('../operaciones/get_cliente.php?dni='+dniCliente+'&tipo='+tipoFiltro)
         .then(response => response.json())
         .then(data => {
             if(data === null){
                 document.getElementById('idCliente').value = '';
-                document.getElementById('rucCliente').value = '';
                 document.getElementById('nombreCliente').value = '';
                 document.getElementById('direccionCliente').value = '';
                 document.getElementById('telefonoCliente').value = '';
                 document.getElementById('fechaRegistroCliente').value = new Date().toISOString().split('T')[0];
                 $('#nombreCliente').removeAttr('disabled');
+                $('#rucCliente').removeAttr('disabled');
                 $('#direccionCliente').removeAttr('disabled');
                 $('#telefonoCliente').removeAttr('disabled');
                 $('#fechaRegistroCliente').removeAttr('disabled');
@@ -1475,6 +1476,7 @@ async function get_articulo(id) {
                 document.getElementById('telefonoCliente').value = data.Telefono;
                 document.getElementById('fechaRegistroCliente').value = data.Fecha_Registro;
                 $('#nombreCliente').attr('disabled','disabled');
+                $('#rucCliente').attr('disabled','disabled');
                 $('#direccionCliente').attr('disabled','disabled');
                 $('#telefonoCliente').attr('disabled','disabled');
                 $('#fechaRegistroCliente').attr('disabled','disabled');
@@ -1494,11 +1496,64 @@ async function get_articulo(id) {
             document.getElementById('telefonoCliente').value = '';
             document.getElementById('fechaRegistroCliente').value = new Date().toISOString().split('T')[0];
             $('#nombreCliente').removeAttr('disabled');
+            $('#rucCliente').removeAttr('disabled');
             $('#direccionCliente').removeAttr('disabled');
             $('#telefonoCliente').removeAttr('disabled');
             $('#fechaRegistroCliente').removeAttr('disabled');
         }
     })
+
+    $('#rucCliente').on('input', function() {
+        var rucCliente = $('#rucCliente').val();
+        if(rucCliente.length == 11){
+            traerClientePorRuc(rucCliente);
+        }else{
+            document.getElementById('idCliente').value = '';
+            document.getElementById('dniCliente').value = '';
+            document.getElementById('nombreCliente').value = '';
+            document.getElementById('direccionCliente').value = '';
+            document.getElementById('telefonoCliente').value = '';
+            document.getElementById('fechaRegistroCliente').value = new Date().toISOString().split('T')[0];
+            $('#nombreCliente').removeAttr('disabled');
+            $('#dniCliente').removeAttr('disabled');
+            $('#direccionCliente').removeAttr('disabled');
+            $('#telefonoCliente').removeAttr('disabled');
+            $('#fechaRegistroCliente').removeAttr('disabled');
+        }
+    })
+
+    function traerClientePorRuc(rucCliente){
+        var tipoFiltro = 'ruc';
+        fetch('../operaciones/get_cliente.php?ruc='+rucCliente+'&tipo='+tipoFiltro)
+        .then(response => response.json())
+        .then(data => {
+            if(data === null){
+                document.getElementById('idCliente').value = '';
+                document.getElementById('nombreCliente').value = '';
+                document.getElementById('direccionCliente').value = '';
+                document.getElementById('telefonoCliente').value = '';
+                document.getElementById('fechaRegistroCliente').value = new Date().toISOString().split('T')[0];
+                $('#dniCliente').removeAttr('disabled');
+                $('#nombreCliente').removeAttr('disabled');
+                $('#direccionCliente').removeAttr('disabled');
+                $('#telefonoCliente').removeAttr('disabled');
+                $('#fechaRegistroCliente').removeAttr('disabled');
+            }else{
+                document.getElementById('idCliente').value = data.Id_Cliente;
+                document.getElementById('dniCliente').value = data.Dni;
+                document.getElementById('rucCliente').value = data.ruc;
+                document.getElementById('nombreCliente').value = data.Nombre;
+                document.getElementById('direccionCliente').value = data.Direccion;
+                document.getElementById('telefonoCliente').value = data.Telefono;
+                document.getElementById('fechaRegistroCliente').value = data.Fecha_Registro;
+                $('#dniCliente').attr('disabled','disabled');
+                $('#nombreCliente').attr('disabled','disabled');
+                $('#direccionCliente').attr('disabled','disabled');
+                $('#telefonoCliente').attr('disabled','disabled');
+                $('#fechaRegistroCliente').attr('disabled','disabled');
+            }
+        })
+    }
 
     $('#palabraClave').on('input', function() {
         var palabraClave = $(this).val();
@@ -1853,17 +1908,17 @@ function añadirProducto(){
     var precioConDescuento = $('#precioConDescuentoMostrar').val();
     var precioMinimo = parseFloat($('#precioMinimoArticulo').val()) || 0;
     var aplicarDescuento = $('#aplicarDescuento').is(':checked');
-    if(aplicarDescuento){
-        if (precioMinimo > 0 && parseFloat(precioConDescuento) < precioMinimo) {
-            mostrarAlertaError('El precio con descuento (S/.' + precioConDescuento + ') está por debajo del precio mínimo permitido (S/.' + precioMinimo.toFixed(2) + ').');
-            return;
-        }
-    }else {
-        if (precioMinimo > 0 && parseFloat(precioVenta) < precioMinimo) {
-            mostrarAlertaError('El precio con descuento (S/.' + precioVenta + ') está por debajo del precio mínimo permitido (S/.' + precioMinimo.toFixed(2) + ').');
-            return;
-        }
-    }
+    // if(aplicarDescuento){
+    //     if (precioMinimo > 0 && parseFloat(precioConDescuento) < precioMinimo) {
+    //         mostrarAlertaError('El precio con descuento (S/.' + precioConDescuento + ') está por debajo del precio mínimo permitido (S/.' + precioMinimo.toFixed(2) + ').');
+    //         return;
+    //     }
+    // }else {
+    //     if (precioMinimo > 0 && parseFloat(precioVenta) < precioMinimo) {
+    //         mostrarAlertaError('El precio con descuento (S/.' + precioVenta + ') está por debajo del precio mínimo permitido (S/.' + precioMinimo.toFixed(2) + ').');
+    //         return;
+    //     }
+    // }
     
     fetch('../operaciones/get_producto.php?id='+idArticulo)
             .then(response => response.json())
@@ -4053,8 +4108,19 @@ function añadirStock(){
             .then(response => response.json())
             .then(articulo => {
                 ocultarFormulario('añadirStock');
-                document.getElementById('fila-' + idArticulo).querySelector('td:nth-child(4)').textContent = articulo.datos.Cantidad;
-                document.getElementById('fila-' + idArticulo).querySelector('td:nth-child(7)').textContent = articulo.datos.Precio_Compra;
+                var alerta_badge = '';
+                var cantidad = parseFloat(articulo.datos.Cantidad) || 0;
+                var stockAlerta = parseFloat(articulo.datos.Stock_Alerta) || 0;
+                if (cantidad <= 0) {
+                    alerta_badge = ' <span class="badge bg-danger">Agotado</span>';
+                } else if (cantidad <= stockAlerta) {
+                    alerta_badge = ' <span class="badge bg-warning text-dark">Bajo</span>';
+                } else if(cantidad > stockAlerta){
+                    alerta_badge = ' <span class="badge bg-success">Bien</span>';
+                }
+                var celdaStock = document.getElementById('fila-' + idArticulo).querySelector('td:nth-child(5)');
+                celdaStock.innerHTML = articulo.datos.Cantidad + ' ' + alerta_badge;
+                document.getElementById('fila-' + idArticulo).querySelector('td:nth-child(8)').textContent = 'S/. ' + articulo.datos.Precio_Compra;
                 mostrarAlertaExito(data.mensaje);
             })
              .catch(error => {
@@ -4349,7 +4415,18 @@ function salidaStock(){
             .then(response => response.json())
             .then(articulo => {
                 ocultarFormulario('salidaStock');
-                document.getElementById('fila-' + idArticulo).querySelector('td:nth-child(4)').textContent = articulo.datos.Cantidad;
+                var alerta_badge = '';
+                var cantidad = parseFloat(articulo.datos.Cantidad) || 0;
+                var stockAlerta = parseFloat(articulo.datos.Stock_Alerta) || 0;
+                if (cantidad <= 0) {
+                    alerta_badge = ' <span class="badge bg-danger">Agotado</span>';
+                } else if (cantidad <= stockAlerta) {
+                    alerta_badge = ' <span class="badge bg-warning text-dark">Bajo</span>';
+                } else if(cantidad > stockAlerta){
+                    alerta_badge = ' <span class="badge bg-success">Bien</span>';
+                }
+                var celdaStock = document.getElementById('fila-' + idArticulo).querySelector('td:nth-child(5)');
+                celdaStock.innerHTML = articulo.datos.Cantidad + ' ' + alerta_badge;
                 mostrarAlertaExito(data.mensaje);
             })
              .catch(error => {

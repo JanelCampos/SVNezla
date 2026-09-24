@@ -82,6 +82,7 @@ $medioPago = isset($dataVenta['Medio_Pago'])
     ? $dataVenta['Medio_Pago']
     : '';
 
+$importe = $efectivo + $tarjeta;
 
 // ============================================================
 // DETERMINAR FORMA DE PAGO
@@ -135,7 +136,7 @@ $sqlp = "
 
     WHERE v.IdVenta = $noFactura
 
-    ORDER BY dva.Cod_articulo
+    ORDER BY dva.IdDetalle_Venta_Articulo ASC
 ";
 
 $queryprod = $conexionDB->query($sqlp);
@@ -168,6 +169,18 @@ $pdf->SetTextColor(
     255
 );
 
+//
+
+$pdf->Cell(
+    10,
+    8,
+    'ITEM',
+    1,
+    0,
+    'C',
+    true
+);
+
 
 // CANTIDAD
 
@@ -185,7 +198,7 @@ $pdf->Cell(
 // PRODUCTO
 
 $pdf->Cell(
-    85,
+    113,
     8,
     'PRODUCTO',
     1,
@@ -198,7 +211,7 @@ $pdf->Cell(
 // PRECIO
 
 $pdf->Cell(
-    27,
+    22,
     8,
     'PRECIO',
     1,
@@ -207,24 +220,10 @@ $pdf->Cell(
     true
 );
 
-
-// DESCUENTO
-
-$pdf->Cell(
-    28,
-    8,
-    'DESCUENTO',
-    1,
-    0,
-    'C',
-    true
-);
-
-
 // TOTAL
 
 $pdf->Cell(
-    30,
+    25,
     8,
     'TOTAL',
     1,
@@ -260,7 +259,7 @@ $pdf->SetFillColor(
 $subtotalGeneral = 0;
 
 $descuentoGeneral = 0;
-
+$i = 1;
 
 if ($queryprod && $queryprod->num_rows > 0) {
 
@@ -273,7 +272,6 @@ if ($queryprod && $queryprod->num_rows > 0) {
         $descuento = (float)$fila['Descuento'];
 
         $precioVenta = $precioOriginal;
-
 
         // ====================================================
         // PRECIO CON DESCUENTO
@@ -315,6 +313,18 @@ if ($queryprod && $queryprod->num_rows > 0) {
 
         $yActual = $pdf->GetY();
 
+        //item
+
+        $pdf->Cell(
+            10,
+            7,
+            $i,
+            1,
+            0,
+            'C'
+        );
+
+        $i = $i+1;
 
         // Cantidad
 
@@ -338,7 +348,7 @@ if ($queryprod && $queryprod->num_rows > 0) {
             );
 
         $pdf->Cell(
-            85,
+            113,
             7,
             $nombreProducto,
             1,
@@ -350,7 +360,7 @@ if ($queryprod && $queryprod->num_rows > 0) {
         // Precio
 
         $pdf->Cell(
-            27,
+            22,
             7,
             'S/. ' . number_format(
                 $precioVenta,
@@ -361,26 +371,10 @@ if ($queryprod && $queryprod->num_rows > 0) {
             'R'
         );
 
-
-        // Descuento
-
-        $pdf->Cell(
-            28,
-            7,
-            number_format(
-                $descuento,
-                2
-            ) . '%',
-            1,
-            0,
-            'C'
-        );
-
-
         // Total
 
         $pdf->Cell(
-            30,
+            25,
             7,
             'S/. ' . number_format(
                 $subTotal,
@@ -390,6 +384,7 @@ if ($queryprod && $queryprod->num_rows > 0) {
             1,
             'R'
         );
+
     }
 }
 
@@ -476,62 +471,6 @@ $pdf->Cell(
 // FORMA DE PAGO
 // ============================================================
 
-$pdf->SetFont(
-    'Arial',
-    '',
-    8.5
-);
-
-
-// Primera fila
-
-$pdf->Cell(
-    95,
-    7,
-    'Forma de pago: ' . $formaPago,
-    1,
-    0,
-    'L'
-);
-
-
-// Subtotal
-
-$pdf->SetFont(
-    'Arial',
-    'B',
-    8.5
-);
-
-$pdf->Cell(
-    65,
-    7,
-    'SUBTOTAL S/.',
-    1,
-    0,
-    'R'
-);
-
-$pdf->SetFont(
-    'Arial',
-    '',
-    8.5
-);
-
-$pdf->Cell(
-    30,
-    7,
-    number_format(
-        $subtotalGeneral,
-        2
-    ),
-    1,
-    1,
-    'R'
-);
-
-
-// ============================================================
 // EFECTIVO
 // ============================================================
 
@@ -553,61 +492,6 @@ $pdf->Cell(
     0,
     'L'
 );
-
-
-// Descuento
-
-$pdf->SetFont(
-    'Arial',
-    'B',
-    8.5
-);
-
-$pdf->Cell(
-    65,
-    7,
-    'DESCUENTO S/.',
-    1,
-    0,
-    'R'
-);
-
-$pdf->SetFont(
-    'Arial',
-    '',
-    8.5
-);
-
-$pdf->Cell(
-    30,
-    7,
-    number_format(
-        $descuentoGeneral,
-        2
-    ),
-    1,
-    1,
-    'R'
-);
-
-
-// ============================================================
-// TARJETA
-// ============================================================
-
-$pdf->Cell(
-    95,
-    7,
-    'Tarjeta: S/. ' .
-    number_format(
-        $tarjeta,
-        2
-    ),
-    1,
-    0,
-    'L'
-);
-
 
 // TOTAL
 
@@ -644,17 +528,55 @@ $pdf->Cell(
     'R'
 );
 
-
 // ============================================================
-// VUELTO
+// TARJETA
 // ============================================================
 
-if ($vuelto > 0) {
+$pdf->SetFont(
+    'Arial',
+    '',
+    8.5
+);
+
+$pdf->SetTextColor(
+    50,
+    50,
+    50
+);
+
+$pdf->Cell(
+    95,
+    7,
+    'Tarjeta: S/. ' .
+    number_format(
+        $tarjeta,
+        2
+    ),
+    1,
+    0,
+    'L'
+);
+
+//importe
+$pdf->SetFont(
+        'Arial',
+        'B',
+        8.5
+    );
 
     $pdf->SetTextColor(
-        40,
-        40,
-        40
+        31,
+        92,
+        132
+    );
+
+    $pdf->Cell(
+        65,
+        7,
+        'IMPORTE S/.',
+        1,
+        0,
+        'R'
     );
 
     $pdf->SetFont(
@@ -664,19 +586,19 @@ if ($vuelto > 0) {
     );
 
     $pdf->Cell(
-        95,
+        30,
         7,
-        'Vuelto recibido: S/. ' .
         number_format(
-            $vuelto,
+            $importe,
             2
         ),
         1,
-        0,
-        'L'
+        1,
+        'R'
     );
 
-
+//Vuelto
+if($vuelto > 0){
     $pdf->SetFont(
         'Arial',
         'B',
@@ -684,7 +606,7 @@ if ($vuelto > 0) {
     );
 
     $pdf->Cell(
-        65,
+        160,
         7,
         'VUELTO S/.',
         1,
@@ -720,32 +642,12 @@ if ($saldo > 0) {
 
     $pdf->SetFont(
         'Arial',
-        '',
-        8.5
-    );
-
-    $pdf->Cell(
-        95,
-        7,
-        'Saldo pendiente: S/. ' .
-        number_format(
-            $saldo,
-            2
-        ),
-        1,
-        0,
-        'L'
-    );
-
-
-    $pdf->SetFont(
-        'Arial',
         'B',
         8.5
     );
 
     $pdf->Cell(
-        65,
+        160,
         7,
         'SALDO S/.',
         1,
@@ -771,7 +673,6 @@ if ($saldo > 0) {
         'R'
     );
 }
-
 
 // ============================================================
 // FIRMAS

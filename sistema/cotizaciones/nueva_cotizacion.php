@@ -34,7 +34,7 @@
                             <label for="dniClienteCotizacion">Dni:</label>
                             <input type="number" id="dniClienteCotizacion" name="dniClienteCotizacion" oninput="limitarDigitos(this,8)">
                             <label for="rucClienteCotizacion">Ruc:</label>
-                            <input type="number" id="rucClienteCotizacion" name="rucClienteCotizacion">
+                            <input type="number" id="rucClienteCotizacion" name="rucClienteCotizacion" oninput="limitarDigitos(this,11)">
                             <label for="nombreCliente">Nombre:</label>
                             <input type="text" id="nombreCliente" name="nombreCliente">
                             <label for="direccionCliente">Dirección:</label>
@@ -231,31 +231,87 @@
                     traerClienteCotizacion();
                 } else {
                     document.getElementById('idClienteCotizacion').value = '';
+                    document.getElementById('rucClienteCotizacion').value = '';
                     document.getElementById('nombreCliente').value = '';
                     document.getElementById('direccionCliente').value = '';
                     document.getElementById('telefonoCliente').value = '';
                     document.getElementById('observaciones').value = '';
                     document.getElementById('fechaVigencia').value = '<?= $fechaVigenciaDefault; ?>';
+                    $('#rucClienteCotizacion').removeAttr('disabled');
                     $('#nombreCliente').removeAttr('disabled');
                     $('#direccionCliente').removeAttr('disabled');
                     $('#telefonoCliente').removeAttr('disabled');
                     document.getElementById('dniClienteCotizacion').focus();
                 }
             });
+
+            $('#rucClienteCotizacion').on('input', function() {
+                if($(this).val().length === 11) {
+                    traerClienteCotizacionRuc();
+                } else {
+                    document.getElementById('idClienteCotizacion').value = '';
+                    document.getElementById('dniClienteCotizacion').value = '';
+                    document.getElementById('nombreCliente').value = '';
+                    document.getElementById('direccionCliente').value = '';
+                    document.getElementById('telefonoCliente').value = '';
+                    document.getElementById('observaciones').value = '';
+                    document.getElementById('fechaVigencia').value = '<?= $fechaVigenciaDefault; ?>';
+                    $('#dniClienteCotizacion').removeAttr('disabled');
+                    $('#nombreCliente').removeAttr('disabled');
+                    $('#direccionCliente').removeAttr('disabled');
+                    $('#telefonoCliente').removeAttr('disabled');
+                    document.getElementById('rucClienteCotizacion').focus();
+                }
+            });
         });
 
         function traerClienteCotizacion() {
             var dniCliente = $('#dniClienteCotizacion').val();
+            var tipoFiltro = 'dni';
             if (dniCliente.length !== 8) {
                 mostrarAlertaErrorTiempo('El DNI debe tener 8 dígitos');
                 return;
             }
-            fetch('../operaciones/get_cliente.php?dni=' + dniCliente)
+            fetch('../operaciones/get_cliente.php?dni=' + dniCliente+'&tipo='+tipoFiltro)
                 .then(response => response.json())
                 .then(data => {
                     if (data === null) {
                         document.getElementById('idClienteCotizacion').value = '';
                         $('#nombreCliente').removeAttr('disabled');
+                        $('#rucClienteCotizacion').removeAttr('disabled');
+                        $('#direccionCliente').removeAttr('disabled');
+                        $('#telefonoCliente').removeAttr('disabled');
+                    } else {
+                        document.getElementById('idClienteCotizacion').value = data.Id_Cliente;
+                        document.getElementById('rucClienteCotizacion').value = data.ruc;
+                        document.getElementById('nombreCliente').value = data.Nombre;
+                        document.getElementById('direccionCliente').value = data.Direccion;
+                        document.getElementById('telefonoCliente').value = data.Telefono;
+                        $('#nombreCliente').attr('disabled', 'disabled');
+                        $('#rucClienteCotizacion').attr('disabled', 'disabled');
+                        $('#direccionCliente').attr('disabled', 'disabled');
+                        $('#telefonoCliente').attr('disabled', 'disabled');
+                    }
+                })
+                .catch(() => {
+                    mostrarAlertaErrorTiempo('Error al buscar cliente');
+                });
+        }
+
+        function traerClienteCotizacionRuc() {
+            var rucCliente = $('#rucClienteCotizacion').val();
+            var tipoFiltro = 'ruc';
+            if (rucCliente.length !== 11) {
+                mostrarAlertaErrorTiempo('El RUC debe tener 11 dígitos');
+                return;
+            }
+            fetch('../operaciones/get_cliente.php?ruc=' + rucCliente+'&tipo='+tipoFiltro)
+                .then(response => response.json())
+                .then(data => {
+                    if (data === null) {
+                        document.getElementById('idClienteCotizacion').value = '';
+                        $('#nombreCliente').removeAttr('disabled');
+                        $('#dniClienteCotizacion').removeAttr('disabled');
                         $('#direccionCliente').removeAttr('disabled');
                         $('#telefonoCliente').removeAttr('disabled');
                     } else {
@@ -265,6 +321,7 @@
                         document.getElementById('direccionCliente').value = data.Direccion;
                         document.getElementById('telefonoCliente').value = data.Telefono;
                         $('#nombreCliente').attr('disabled', 'disabled');
+                        $('#dniClienteCotizacion').attr('disabled', 'disabled');
                         $('#direccionCliente').attr('disabled', 'disabled');
                         $('#telefonoCliente').attr('disabled', 'disabled');
                     }
@@ -277,11 +334,13 @@
         function limpiarClienteCotizacion() {
             document.getElementById('idClienteCotizacion').value = '';
             document.getElementById('dniClienteCotizacion').value = '';
+            document.getElementById('rucClienteCotizacion').value = '';
             document.getElementById('nombreCliente').value = '';
             document.getElementById('direccionCliente').value = '';
             document.getElementById('telefonoCliente').value = '';
             document.getElementById('observaciones').value = '';
             document.getElementById('fechaVigencia').value = '<?= $fechaVigenciaDefault; ?>';
+            $('#rucClienteCotizacion').removeAttr('disabled');
             $('#nombreCliente').removeAttr('disabled');
             $('#direccionCliente').removeAttr('disabled');
             $('#telefonoCliente').removeAttr('disabled');

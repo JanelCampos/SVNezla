@@ -88,6 +88,16 @@ $estadoCaja = $estadoCajaRow['Estado'] ?? 'Cerrado';
                     <strong><?php echo (int)$overview['sold_out_products']; ?></strong>
                     <small>Stock actual en cero</small>
                 </article>
+                <article class="analytics-kpi">
+                    <span>Ventas del día</span>
+                    <strong><?php echo (int)$overview['totalSalesDay']; ?></strong>
+                    <small>Lista de ventas del día</small>
+                </article>
+                <article class="analytics-kpi">
+                    <span>Ventas del mes</span>
+                    <strong><?php echo (int)$overview['totalSalesMonth']; ?></strong>
+                    <small>Lista de ventas del mes</small>
+                </article>
             </div>
         <?php } ?>
 

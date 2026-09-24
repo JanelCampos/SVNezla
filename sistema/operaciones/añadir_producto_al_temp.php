@@ -50,14 +50,14 @@
                         exit;
                     }
 
-                    if ($precioMinimo > 0 && $precioConDescuento < $precioMinimo) {
-                        header('Content-Type: application/json');
-                        echo json_encode([
-                            "resultado" => false,
-                            "mensaje" => "El precio S/. {$precioConDescuento} está por debajo del precio mínimo permitido (S/. {$precioMinimo})."
-                        ]);
-                        exit;
-                    }
+                    // if ($precioMinimo > 0 && $precioConDescuento < $precioMinimo) {
+                    //     header('Content-Type: application/json');
+                    //     echo json_encode([
+                    //         "resultado" => false,
+                    //         "mensaje" => "El precio S/. {$precioConDescuento} está por debajo del precio mínimo permitido (S/. {$precioMinimo})."
+                    //     ]);
+                    //     exit;
+                    // }
 
                     $precioCompraUnitarioConFactor = $precioCompra / $factorAplicado;
                     $subTotalConDescuento = $precioConDescuento * $stockVenta;

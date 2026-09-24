@@ -212,7 +212,7 @@ $total_records = $clientData['total_records'];
                         </div>
                         <div class="mb-3">
                             <label for="dniClienteRuc">RUC</label>
-                            <input type="number" name="dniClienteRuc" id="dniClienteRuc" placeholder="Ingrese el RUC">
+                            <input type="number" name="dniClienteRuc" id="dniClienteRuc" placeholder="Ingrese el RUC" oninput="limitarDigitos(this,11)">
                         </div>
                         <div class="mb-3">
                             <label for="telefonoClienteEditar">Telefono</label>

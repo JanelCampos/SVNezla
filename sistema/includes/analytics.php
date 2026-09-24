@@ -288,6 +288,18 @@ function analyticsGetOverviewMetrics($conexionDB, $filters)
         $salesParams
     );
 
+    $totalSalesDay = (int)analyticsFetchScalar(
+        $conexionDB,
+        "SELECT COUNT(*) AS valor FROM ventas WHERE DATE(Fecha) = CURDATE()"
+    );
+
+    $totalSalesMonth = (int)analyticsFetchScalar(
+        $conexionDB,
+        "SELECT COUNT(*) AS valor 
+        FROM ventas 
+        WHERE YEAR(Fecha) = YEAR(CURDATE()) AND MONTH(Fecha) = MONTH(CURDATE())"
+    );
+
     return [
         'total_sales' => $totalSales,
         'total_profit' => $totalProfit,
@@ -301,6 +313,8 @@ function analyticsGetOverviewMetrics($conexionDB, $filters)
         'pending_balance' => $pendingBalance,
         'top_client_name' => $topClient['Nombre'] ?? 'Sin datos',
         'top_client_amount' => isset($topClient['monto']) ? (float)$topClient['monto'] : 0,
+        'totalSalesDay' => $totalSalesDay,
+        'totalSalesMonth' => $totalSalesMonth,
     ];
 }
 

@@ -620,19 +620,19 @@ class facturaPDF extends FPDF
         $this->SetFont('Arial', '', 8);
 
         $this->Cell(
-            20,
+            10,
             5,
             $this->dnisoc,
             0,
             0
         );
 
-        $this->SetXY(70, 77);
+        $this->SetXY(50, 77);
         //ruc
         $this->SetFont('Arial', 'B', 8);
 
         $this->Cell(
-            18,
+            12,
             5,
             'RUC:',
             0,
@@ -642,9 +642,31 @@ class facturaPDF extends FPDF
         $this->SetFont('Arial', '', 8);
 
         $this->Cell(
-            20,
+            23,
             5,
             $this->rucsoc,
+            0,
+            0
+        );
+
+        // Teléfono
+
+        $this->SetFont('Arial', 'B', 8);
+
+        $this->Cell(
+            15,
+            5,
+            'Telefono:',
+            0,
+            0
+        );
+
+        $this->SetFont('Arial', '', 8);
+
+        $this->Cell(
+            162,
+            5,
+            $this->telefonoCliente,
             0,
             0
         );
@@ -681,28 +703,6 @@ class facturaPDF extends FPDF
         );
 
         $this->SetXY(70, 83);
-
-        // Teléfono
-
-        $this->SetFont('Arial', 'B', 8);
-
-        $this->Cell(
-            18,
-            5,
-            'Telefono:',
-            0,
-            0
-        );
-
-        $this->SetFont('Arial', '', 8);
-
-        $this->Cell(
-            162,
-            5,
-            $this->telefonoCliente,
-            0,
-            0
-        );
 
 
         // ========================================================
