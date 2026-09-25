@@ -124,7 +124,7 @@
                         <form action="" class="form_venta">
                             <label for="palabraClave">Buscar producto(nombre/C. barra)</label>
                             <input type="text" id="palabraClave" name="palabraClave">
-                            <div id="resultados" class="list-group overflow-auto mt-2" style="max-height:20rem;"></div>
+                            <div id="resultados" class="list-group overflow-auto mt-2" style="max-height:28rem;"></div>
                         </form>
                     </div>
                 </div>
@@ -257,9 +257,15 @@
                     <input type="hidden" id="precioMinimoArticulo" name="precioMinimoArticulo" value="0">
                     <input type="hidden" id="unidadSeleccionada" name="unidadSeleccionada" value="">
                     <input type="hidden" id="cantidadActual" name="cantidadActual" value="">
-                    <div class="mb-3">
-                        <label for="nombreProducto" class="form-label">Nombre del producto</label>
-                        <input type="text" id="nombreProducto" name="nombreProducto" class="form-control" readonly>
+                    <div class="row g-2 mb-3">
+                        <div class="col-md-3">
+                            <label for="codigoBarra" class="form-label">Codigo de baras</label>
+                            <input type="text" id="codigoBarra" name="codigoBarra" class="form-control" readonly>
+                        </div>
+                        <div class="col-md-9">
+                            <label for="nombreProducto" class="form-label">Nombre del producto</label>
+                            <input type="text" id="nombreProducto" name="nombreProducto" class="form-control" readonly>
+                        </div>
                     </div>
                     <div class="row g-2 mb-3">
                         <div class="col-md-6">

@@ -115,6 +115,8 @@ $sqlp = "
 
         dva.Cod_articulo,
 
+        COALESCE(a.codigoBarras, '') AS codigoBarras,
+
         dva.nombreArticulo,
 
         dva.Cantidad,
@@ -133,6 +135,9 @@ $sqlp = "
 
     INNER JOIN detalle_venta_articulos dva
         ON dva.Cod_Venta = v.IdVenta
+
+    LEFT JOIN articulos a
+        ON a.IdArticulo = dva.Cod_articulo
 
     WHERE v.IdVenta = $noFactura
 
@@ -169,8 +174,7 @@ $pdf->SetTextColor(
     255
 );
 
-//
-
+// 1. ITEM
 $pdf->Cell(
     10,
     8,
@@ -181,9 +185,29 @@ $pdf->Cell(
     true
 );
 
+// 2. CÓDIGO
+$pdf->Cell(
+    28,
+    8,
+    mb_convert_encoding('CÓDIGO', 'ISO-8859-1', 'UTF-8'),
+    1,
+    0,
+    'C',
+    true
+);
 
-// CANTIDAD
+// 3. DESCRIPCIÓN
+$pdf->Cell(
+    85,
+    8,
+    mb_convert_encoding('DESCRIPCIÓN', 'ISO-8859-1', 'UTF-8'),
+    1,
+    0,
+    'C',
+    true
+);
 
+// 4. CANTIDAD
 $pdf->Cell(
     20,
     8,
@@ -194,22 +218,7 @@ $pdf->Cell(
     true
 );
 
-
-// PRODUCTO
-
-$pdf->Cell(
-    113,
-    8,
-    'PRODUCTO',
-    1,
-    0,
-    'C',
-    true
-);
-
-
-// PRECIO
-
+// 5. PRECIO
 $pdf->Cell(
     22,
     8,
@@ -220,8 +229,7 @@ $pdf->Cell(
     true
 );
 
-// TOTAL
-
+// 6. TOTAL
 $pdf->Cell(
     25,
     8,
@@ -313,8 +321,7 @@ if ($queryprod && $queryprod->num_rows > 0) {
 
         $yActual = $pdf->GetY();
 
-        //item
-
+        // 1. ITEM
         $pdf->Cell(
             10,
             7,
@@ -324,22 +331,20 @@ if ($queryprod && $queryprod->num_rows > 0) {
             'C'
         );
 
-        $i = $i+1;
+        $i = $i + 1;
 
-        // Cantidad
-
+        // 2. CÓDIGO
+        $codigoArticulo = !empty($fila['codigoBarras']) ? $fila['codigoBarras'] : '-';
         $pdf->Cell(
-            20,
+            28,
             7,
-            $fila['Cantidad'] . ' ' . $fila['unidad'],
+            mb_convert_encoding($codigoArticulo, 'ISO-8859-1', 'UTF-8'),
             1,
             0,
             'C'
         );
 
-
-        // Producto
-
+        // 3. DESCRIPCIÓN
         $nombreProducto =
             mb_convert_encoding(
                 $fila['nombreArticulo'],
@@ -348,7 +353,7 @@ if ($queryprod && $queryprod->num_rows > 0) {
             );
 
         $pdf->Cell(
-            113,
+            85,
             7,
             $nombreProducto,
             1,
@@ -356,9 +361,18 @@ if ($queryprod && $queryprod->num_rows > 0) {
             'L'
         );
 
+        // 4. CANTIDAD
+        $unidadTxt = !empty($fila['unidad']) ? ' ' . $fila['unidad'] : '';
+        $pdf->Cell(
+            20,
+            7,
+            $fila['Cantidad'] . $unidadTxt,
+            1,
+            0,
+            'C'
+        );
 
-        // Precio
-
+        // 5. PRECIO
         $pdf->Cell(
             22,
             7,
@@ -371,8 +385,7 @@ if ($queryprod && $queryprod->num_rows > 0) {
             'R'
         );
 
-        // Total
-
+        // 6. TOTAL
         $pdf->Cell(
             25,
             7,

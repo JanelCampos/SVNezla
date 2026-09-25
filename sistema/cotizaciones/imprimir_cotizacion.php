@@ -67,7 +67,11 @@
         die("Cotización no encontrada");
     }
 
-    $sqlDet = "SELECT * FROM detalle_cotizacion WHERE Cod_Cotizacion = ? ORDER BY IdDetalle ASC";
+    $sqlDet = "SELECT dc.*, COALESCE(a.codigoBarras, '') AS codigoBarras 
+               FROM detalle_cotizacion dc 
+               LEFT JOIN articulos a ON a.IdArticulo = dc.Cod_Articulo 
+               WHERE dc.Cod_Cotizacion = ? 
+               ORDER BY dc.IdDetalle ASC";
     $queryDet = $conexionDB->prepare($sqlDet);
     if ($queryDet) {
         $queryDet->bind_param("i", $idCotizacion);
@@ -93,32 +97,30 @@
         <body>';
 
         echo '<table border="1" cellpadding="3" cellspacing="0">';
-        echo '<tr><td colspan="8" align="center" style="font-size:16pt;font-weight:bold;">' . 'NEZLA AUTOPARTES' . '</td></tr>';
-        echo '<tr><td colspan="8" align="center">' . 'Jr. Beato Masias 219, Cajamarca, Peru | R.U.C. N° 20614841081 | Tel: 921539340' . '</td></tr>';
-        echo '<tr><td colspan="8" align="center" style="font-size:14pt;font-weight:bold;">' . 'COTIZACIÓN N° ' . str_pad($idCotizacion, 4, '0', STR_PAD_LEFT) . '</td></tr>';
-        echo '<tr><td colspan="8">&nbsp;</td></tr>';
+        echo '<tr><td colspan="6" align="center" style="font-size:16pt;font-weight:bold;">' . 'NEZLA AUTOPARTES' . '</td></tr>';
+        echo '<tr><td colspan="6" align="center">' . 'Jr. Beato Masias 219, Cajamarca, Peru | R.U.C. N° 20614841081 | Tel: 921539340' . '</td></tr>';
+        echo '<tr><td colspan="6" align="center" style="font-size:14pt;font-weight:bold;">' . 'COTIZACIÓN N° ' . str_pad($idCotizacion, 4, '0', STR_PAD_LEFT) . '</td></tr>';
+        echo '<tr><td colspan="6">&nbsp;</td></tr>';
 
-        echo '<tr><td colspan="4"><strong>Fecha emisión:</strong></td><td colspan="4">' . date('d/m/Y H:i', strtotime($cotizacion['Fecha'])) . '</td></tr>';
-        echo '<tr><td colspan="4"><strong>Cliente:</strong></td><td colspan="4">' . htmlspecialchars($cotizacion['NombreCliente']) . '</td></tr>';
-        echo '<tr><td colspan="4"><strong>DNI:</strong></td><td colspan="4">' . htmlspecialchars($cotizacion['DniCliente']) . '</td></tr>';
-        echo '<tr><td colspan="4"><strong>RUC:</strong></td><td colspan="4">' . htmlspecialchars($cotizacion['RucCliente']) . '</td></tr>';
-        echo '<tr><td colspan="4"><strong>Dirección:</strong></td><td colspan="4">' . htmlspecialchars($cotizacion['DireccionCliente']) . '</td></tr>';
-        echo '<tr><td colspan="4"><strong>Teléfono:</strong></td><td colspan="4">' . htmlspecialchars($cotizacion['TelefonoCliente']) . '</td></tr>';
+        echo '<tr><td colspan="3"><strong>Fecha emisión:</strong></td><td colspan="3">' . date('d/m/Y H:i', strtotime($cotizacion['Fecha'])) . '</td></tr>';
+        echo '<tr><td colspan="3"><strong>Cliente:</strong></td><td colspan="3">' . htmlspecialchars($cotizacion['NombreCliente']) . '</td></tr>';
+        echo '<tr><td colspan="3"><strong>DNI:</strong></td><td colspan="3">' . htmlspecialchars($cotizacion['DniCliente']) . '</td></tr>';
+        echo '<tr><td colspan="3"><strong>RUC:</strong></td><td colspan="3">' . htmlspecialchars($cotizacion['RucCliente']) . '</td></tr>';
+        echo '<tr><td colspan="3"><strong>Dirección:</strong></td><td colspan="3">' . htmlspecialchars($cotizacion['DireccionCliente']) . '</td></tr>';
+        echo '<tr><td colspan="3"><strong>Teléfono:</strong></td><td colspan="3">' . htmlspecialchars($cotizacion['TelefonoCliente']) . '</td></tr>';
         if (!empty($cotizacion['VigenciaHasta'])) {
-            echo '<tr><td colspan="4"><strong>Vigencia hasta:</strong></td><td colspan="4">' . date('d/m/Y', strtotime($cotizacion['VigenciaHasta'])) . '</td></tr>';
+            echo '<tr><td colspan="3"><strong>Vigencia hasta:</strong></td><td colspan="3">' . date('d/m/Y', strtotime($cotizacion['VigenciaHasta'])) . '</td></tr>';
         }
-        echo '<tr><td colspan="4"><strong>Vendedor:</strong></td><td colspan="4">' . htmlspecialchars($cotizacion['NombreEmpleado']) . '</td></tr>';
-        echo '<tr><td colspan="8">&nbsp;</td></tr>';
+        echo '<tr><td colspan="3"><strong>Vendedor:</strong></td><td colspan="3">' . htmlspecialchars($cotizacion['NombreEmpleado']) . '</td></tr>';
+        echo '<tr><td colspan="6">&nbsp;</td></tr>';
 
         echo '<tr style="background-color:#f0f0f0;font-weight:bold;">
                 <th>Item</th>
-                <th>Cant</th>
-                <th>Artículo</th>
-                <th>UdM</th>
-                <th>P.Unit</th>
-                <th>Dto%</th>
-                <th>P.C/Des</th>
-                <th>SubTotal</th>
+                <th>Código</th>
+                <th>Descripción</th>
+                <th>Cantidad</th>
+                <th>Precio</th>
+                <th>Total</th>
               </tr>';
 
         $item = 1;
@@ -126,30 +128,30 @@
         foreach ($detalle as $d) {
             $cant = floatval($d['Cantidad']);
             $pUnit = floatval($d['PrecioUnitario']);
-            $pDto = floatval($d['PorcentajeDescuento']);
             $pCDes = floatval($d['PrecioConDescuento']);
+            $precio = ($pCDes > 0) ? $pCDes : $pUnit;
             $sub = floatval($d['SubTotal']);
             $total += $sub;
+            $codigo = !empty($d['codigoBarras']) ? $d['codigoBarras'] : '-';
+            $unidad = (!empty($d['Unidad']) && $d['Unidad'] !== '-') ? ' ' . $d['Unidad'] : '';
 
             echo '<tr>';
             echo '<td align="center">' . $item . '</td>';
-            echo '<td align="right">' . number_format($cant, 2) . '</td>';
+            echo '<td align="center">' . htmlspecialchars($codigo) . '</td>';
             echo '<td>' . htmlspecialchars($d['NombreArticulo']) . '</td>';
-            echo '<td>' . htmlspecialchars($d['Unidad']) . '</td>';
-            echo '<td align="right">S/. ' . number_format($pUnit, 2) . '</td>';
-            echo '<td align="right">' . number_format($pDto, 2) . '%</td>';
-            echo '<td align="right">S/. ' . number_format($pCDes, 2) . '</td>';
+            echo '<td align="center">' . number_format($cant, 2) . htmlspecialchars($unidad) . '</td>';
+            echo '<td align="right">S/. ' . number_format($precio, 2) . '</td>';
             echo '<td align="right">S/. ' . number_format($sub, 2) . '</td>';
             echo '</tr>';
             $item++;
         }
 
-        echo '<tr><td colspan="7" align="right" style="font-weight:bold;">SubTotal:</td><td align="right" style="font-weight:bold;">S/. ' . number_format(floatval($cotizacion['SubTotal']), 2) . '</td></tr>';
-        echo '<tr><td colspan="7" align="right" style="font-weight:bold;font-size:12pt;">Total:</td><td align="right" style="font-weight:bold;font-size:12pt;">S/. ' . number_format(floatval($cotizacion['Total']), 2) . '</td></tr>';
+        echo '<tr><td colspan="5" align="right" style="font-weight:bold;">SubTotal:</td><td align="right" style="font-weight:bold;">S/. ' . number_format(floatval($cotizacion['SubTotal']), 2) . '</td></tr>';
+        echo '<tr><td colspan="5" align="right" style="font-weight:bold;font-size:12pt;">Total:</td><td align="right" style="font-weight:bold;font-size:12pt;">S/. ' . number_format(floatval($cotizacion['Total']), 2) . '</td></tr>';
 
         if (!empty($cotizacion['Observaciones'])) {
-            echo '<tr><td colspan="9">&nbsp;</td></tr>';
-            echo '<tr><td colspan="9"><strong>Observaciones:</strong><br>' . nl2br(htmlspecialchars($cotizacion['Observaciones'])) . '</td></tr>';
+            echo '<tr><td colspan="6">&nbsp;</td></tr>';
+            echo '<tr><td colspan="6"><strong>Observaciones:</strong><br>' . nl2br(htmlspecialchars($cotizacion['Observaciones'])) . '</td></tr>';
         }
 
         echo '</table>';
@@ -278,9 +280,9 @@
         if ($pdf->GetY() < $y1) $pdf->SetY($y1);
         $pdf->Ln(4);
 
-        $headers = ['Item', 'Cant', 'Articulo', 'UdM', 'P.Unit', 'Dto%', 'P.C/Des', 'SubTotal'];
-        $widths = [13, 19, 130, 25, 23, 17, 25, 25];
-        $aligns = ['C', 'C', 'L', 'C', 'R', 'R', 'R', 'R'];
+        $headers = ['Item', 'Código', 'Descripción', 'Cantidad', 'Precio', 'Total'];
+        $widths = [15, 45, 137, 25, 25, 30];
+        $aligns = ['C', 'C', 'L', 'C', 'R', 'R'];
         $pdf->TableHeader($headers, $widths, $aligns);
 
         $item = 1;
@@ -288,18 +290,18 @@
         foreach ($detalle as $d) {
             $cant = floatval($d['Cantidad']);
             $pUnit = floatval($d['PrecioUnitario']);
-            $pDto = floatval($d['PorcentajeDescuento']);
             $pCDes = floatval($d['PrecioConDescuento']);
+            $precio = ($pCDes > 0) ? $pCDes : $pUnit;
             $sub = floatval($d['SubTotal']);
+            $codigo = !empty($d['codigoBarras']) ? $d['codigoBarras'] : '-';
+            $unidad = (!empty($d['Unidad']) && $d['Unidad'] !== '-') ? ' ' . $d['Unidad'] : '';
 
             $pdf->TableRow([
                 $item,
-                number_format($cant, 2),
+                $codigo,
                 $d['NombreArticulo'],
-                $d['Unidad'],
-                'S/. ' . number_format($pUnit, 2),
-                number_format($pDto, 2) . '%',
-                'S/. ' . number_format($pCDes, 2),
+                number_format($cant, 2) . $unidad,
+                'S/. ' . number_format($precio, 2),
                 'S/. ' . number_format($sub, 2)
             ], $widths, $aligns, $fill);
             $fill = !$fill;
@@ -307,16 +309,16 @@
         }
 
         $pdf->Ln(2);
-        $wTotalLabel = $widths[0] + $widths[1] + $widths[2] + $widths[3] + $widths[4] + $widths[5] + $widths[6];
+        $wTotalLabel = $widths[0] + $widths[1] + $widths[2] + $widths[3] + $widths[4];
         $pdf->SetFont('Arial', 'B', 10);
         $pdf->Cell($wTotalLabel, 7, 'SUBTOTAL:', 1, 0, 'R');
-        $pdf->Cell($widths[7], 7, 'S/. ' . number_format(floatval($cotizacion['SubTotal']), 2), 1, 1, 'R');
+        $pdf->Cell($widths[5], 7, 'S/. ' . number_format(floatval($cotizacion['SubTotal']), 2), 1, 1, 'R');
 
         $pdf->SetFont('Arial', 'B', 12);
         $pdf->SetFillColor(0, 51, 102);
         $pdf->SetTextColor(255, 255, 255);
         $pdf->Cell($wTotalLabel, 8, 'TOTAL:', 1, 0, 'R', true);
-        $pdf->Cell($widths[7], 8, 'S/. ' . number_format(floatval($cotizacion['Total']), 2), 1, 1, 'R', true);
+        $pdf->Cell($widths[5], 8, 'S/. ' . number_format(floatval($cotizacion['Total']), 2), 1, 1, 'R', true);
         $pdf->SetTextColor(0, 0, 0);
 
         if (!empty($cotizacion['Observaciones'])) {

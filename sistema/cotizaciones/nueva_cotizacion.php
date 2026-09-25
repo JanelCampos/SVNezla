@@ -128,9 +128,15 @@
                     <input type="hidden" id="precioMinimoArticulo" name="precioMinimoArticulo" value="0">
                     <input type="hidden" id="unidadSeleccionada" name="unidadSeleccionada" value="">
                     <input type="hidden" id="cantidadActual" name="cantidadActual" value="">
-                    <div class="mb-3">
-                        <label for="nombreProductoCot" class="form-label">Nombre del producto</label>
-                        <input type="text" id="nombreProductoCot" name="nombreProductoCot" class="form-control" readonly>
+                    <div class="row g-2 mb-3">
+                        <div class="col-md-3">
+                            <label for="codigoBarraCot" class="form-label">Codigo de barras</label>
+                            <input type="text" id="codigoBarraCot" name="codigoBarraCot" class="form-control" readonly>
+                        </div>
+                        <div class="col-md-9">
+                            <label for="nombreProductoCot" class="form-label">Nombre del producto</label>
+                            <input type="text" id="nombreProductoCot" name="nombreProductoCot" class="form-control" readonly>
+                        </div>
                     </div>
                     <div class="row g-2 mb-3">
                         <div class="col-md-6">
@@ -399,6 +405,7 @@
                         var unidades = resp.unidades || [];
                         var descuentos = resp.descuentos || [];
                         document.getElementById('idProductoCot').value = data.IdArticulo;
+                        document.getElementById('codigoBarraCot').value = data.codigoBarras;
                         document.getElementById('nombreProductoCot').value = data.Nombre;
                         document.getElementById('stockProductoCot').value = data.Cantidad;
                         document.getElementById('cantidadActual').value = data.Cantidad;
@@ -482,7 +489,7 @@
                 if (document.getElementById('subTotalMostrar')) document.getElementById('subTotalMostrar').value = '';
                 if (document.getElementById('unidadSeleccionada')) document.getElementById('unidadSeleccionada').value = '';
                 if (document.getElementById('infoDescuentosEscalonados')) document.getElementById('infoDescuentosEscalonados').innerHTML = '';
-                $('#resultados').html('');
+                // $('#resultados').html('');
             }
         }
 
@@ -538,6 +545,7 @@
             var precioConDescuento = $('#precioConDescuentoMostrar').val();
             var nombreArticulo = $('#nombreProductoCot').val();
             var aplicarDescuento = $('#aplicarDescuento').is(':checked');
+            console.log("aQUI");
 
             if (parseFloat(precioVenta) <= 0 || precioVenta == '') {
                 mostrarAlertaErrorTiempo('El monto tiene que ser mayor a cero');
@@ -571,7 +579,7 @@
 
             mostrarDatosCotizacion(tempCot);
             ocultarFormularioCotizacion('añadirProductoCotizacion');
-            buscarProductoCotizacion('');
+            // buscarProductoCotizacion('');
             mostrarAlertaExitoTiempo('Producto añadido a cotización');
         }
 

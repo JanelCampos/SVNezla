@@ -818,6 +818,7 @@ function mostrarFormulario(idFormulario, id){
                 var unidades = resp.unidades || [];
                 var descuentos = resp.descuentos || [];
                 document.getElementById('idProducto').value = data.IdArticulo;
+                document.getElementById('codigoBarra').value = data.codigoBarras;
                 document.getElementById('nombreProducto').value = data.Nombre;
                 document.getElementById('stockProducto').value = data.Cantidad;
                 document.getElementById('cantidadActual').value = data.Cantidad;
@@ -1947,7 +1948,7 @@ function añadirProducto(){
                             if(resp2.resultado === true){
                                 mostrarDatosVenta(resp2.datos);
                                 ocultarFormulario('añadirProducto');
-                                buscarProducto('');
+                                // buscarProducto('');
                                 mostrarAlertaExitoTiempo(resp2.mensaje);
                             }else{
                                 mostrarAlertaErrorTiempo(resp2.mensaje);
@@ -1966,6 +1967,7 @@ function mostrarDatosVenta(data) {
     let resultadosHtml = '';
     let totalVenta = 0;
     data.forEach(item => {
+        const codigoBarra = item.codigoBarras;
         const nombreArticulo = item.nombreArticulo || '';
         const cantidad = parseFloat(item.cantidad) || 0;
         const precioUnitario = parseFloat(item.PrecioConDescuento != null && item.PrecioConDescuento > 0 ? item.PrecioConDescuento : item.precio_venta) || 0;
@@ -2005,12 +2007,12 @@ function quitarProducto(correlativo){
             .then(data => {
                 if(data.resultado){
                     mostrarDatosVenta(data.datos);
-                    buscarProducto(palabraClave);
+                    // buscarProducto(palabraClave);
                     mostrarAlertaExitoTiempo(data.mensaje);
                     limpiarDatosDePago();
                 }else{
                     mostrarDatosVenta(data.datos);
-                    buscarProducto(palabraClave);
+                    // buscarProducto(palabraClave);
                     mostrarAlertaExitoTiempo(data.mensaje);
                     limpiarDatosDePago();
                 }
@@ -3223,16 +3225,20 @@ function buscarArticulo(page = 1){
         if (data.resultado) {
             document.querySelector('#tablaArticulos tbody').innerHTML = '';
             data.datos.forEach(function(data) {
-                var badgeStock = '';
-                if (data.Cantidad <= 0) {
-                    badgeStock = ' <span class="badge bg-danger">Agotado</span>';
-                } else if (data.Cantidad <= data.Stock_Alerta) {
-                    badgeStock = ' <span class="badge bg-warning text-dark">Bajo</span>';
-                } else if(data.Cantidad > data.Stock_Alerta){
-                    badgeStock = ' <span class="badge bg-success">Bien</span>';
+                var badgeStock = ''; 
+                var cantidad = Number(data.Cantidad); 
+                var stock_alerta = Number(data.Stock_Alerta); 
+
+                if (cantidad <= 0) { 
+                    badgeStock = ' <span class="badge bg-danger">Agotado</span>'; 
+                } else if (cantidad <= stock_alerta) { 
+                    badgeStock = ' <span class="badge bg-warning text-dark">Bajo</span>'; 
+                } else { 
+                    badgeStock = ' <span class="badge bg-success">Bien</span>'; 
                 }
                 var fila = `<tr id="fila-${data.IdArticulo}">
                     <td>${data.IdArticulo}</td>
+                    <td>${data.codigoBarras}</td>
                     <td>${data.nombreA}</td>
                     <td>${data.nombreC ? data.nombreC : '<span class="text-muted">Sin asignar</span>'}</td>
                     <td>${data.Cantidad}${badgeStock}</td>

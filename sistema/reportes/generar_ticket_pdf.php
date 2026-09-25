@@ -86,7 +86,8 @@ if (isset($_GET['idVenta'])) {
     $pdf->SetFont('Arial', '', 7);
 
     foreach ($datosVenta as $item) {
-        $nombre = isset($item['Nombre']) ? utf8_decode($item['Nombre']) : '';
+        $codigoTxt = !empty($item['codigoBarras']) ? '[' . $item['codigoBarras'] . '] ' : '';
+        $nombre = isset($item['Nombre']) ? utf8_decode($codigoTxt . $item['Nombre']) : '';
         $cantidad = isset($item['Cantidad']) ? $item['Cantidad'] : '';
         $unidad = isset($item['Unidad']) ? $item['Unidad'] : '';
         $precioVenta = floatval($item['precio_venta']);

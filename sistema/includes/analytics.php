@@ -677,8 +677,10 @@ function analyticsGetClientsListData(
     $fechaInicio = $filters['start_date'] . ' 00:00:00';
     $fechaFin    = $filters['end_date'] . ' 23:59:59';
 
-    $searchSql = '';
+    $params = [$fechaInicio, $fechaFin];
+    $types = 'ss';
 
+    $searchSql = '';
     if ($search !== '') {
         $searchSql = " AND (
             c.Nombre LIKE ?
@@ -688,79 +690,52 @@ function analyticsGetClientsListData(
     }
 
     $sortMap = [
-        'cantidadCompra' => 'c.cantidadCompras DESC, c.montoCompras DESC, c.gananciaGenerada DESC, c.Nombre ASC',
-        'mayorCompra'    => 'c.montoCompras DESC, c.cantidadCompras DESC, c.gananciaGenerada DESC, c.Nombre ASC',
-        'mayorUtilidad'  => 'c.gananciaGenerada DESC, c.montoCompras DESC, c.cantidadCompras DESC, c.Nombre ASC',
+        'cantidadCompra' => 'cantidadCompras DESC, montoCompras DESC, gananciaGenerada DESC, c.Nombre ASC',
+        'mayorCompra'    => 'montoCompras DESC, cantidadCompras DESC, gananciaGenerada DESC, c.Nombre ASC',
+        'mayorUtilidad'  => 'gananciaGenerada DESC, montoCompras DESC, cantidadCompras DESC, c.Nombre ASC',
     ];
 
     $orderBy = $sortMap[$sort] ?? 'c.Id_Cliente DESC';
 
     /*
      * LÓGICA DEL PERÍODO:
-     *
-     * 1. Si el cliente tiene compras:
-     *    debe tener al menos una venta válida dentro del período.
-     *
-     * 2. Si el cliente NO tiene compras:
-     *    se utiliza Fecha_Registro para determinar si aparece
-     *    dentro del período.
+     * 1. Si no hay búsqueda de texto, se muestran clientes con compras registradas en el período
+     *    o que hayan sido registrados en dicho rango de fechas.
+     * 2. Si se busca por texto (DNI/RUC/Nombre), se permite ubicar al cliente mostrando sus métricas
+     *    correspondientes al período seleccionado (o 0 si no compró en esas fechas).
      */
-    $activitySql = "
-        AND (
-            (
-                COALESCE(c.cantidadCompras, 0) > 0
-                AND EXISTS (
-                    SELECT 1
-                    FROM ventas v
-                    INNER JOIN clientes c2
-                        ON c2.Dni = v.dniCliente
-                    WHERE v.dniCliente = c.Dni
-                      AND " . analyticsGetNonCanceledSalesClause('v') . "
-                      AND " . analyticsGetClientExclusionClause('c2') . "
-                      AND v.Fecha BETWEEN ? AND ?
-                )
-            )
-            OR
-            (
-                COALESCE(c.cantidadCompras, 0) = 0
-                AND c.Fecha_Registro BETWEEN ? AND ?
-            )
-        )
-    ";
-
-    /*
-     * IMPORTANTE:
-     * Los ? aparecen primero en activitySql:
-     *
-     * 1. ventas -> fecha inicio
-     * 2. ventas -> fecha fin
-     * 3. registro -> fecha inicio
-     * 4. registro -> fecha fin
-     *
-     * Luego vienen los ? de búsqueda.
-     */
-    $params = [
-        $fechaInicio,
-        $fechaFin,
-        $filters['start_date'],
-        $filters['end_date'],
-    ];
-
-    $types = 'ssss';
+    $activitySql = '';
+    if ($search === '') {
+        $activitySql = " AND (
+            COALESCE(vp.cantidadCompras, 0) > 0
+            OR (c.Fecha_Registro BETWEEN ? AND ?)
+        )";
+        $params[] = $filters['start_date'];
+        $params[] = $filters['end_date'];
+        $types .= 'ss';
+    }
 
     if ($search !== '') {
         $searchLike = '%' . $search . '%';
-
         $params[] = $searchLike;
         $params[] = $searchLike;
         $params[] = $searchLike;
-
         $types .= 'sss';
     }
 
     $baseQuery = "
         FROM clientes c
-
+        LEFT JOIN (
+            SELECT
+                v.dniCliente,
+                COUNT(v.IdVenta) AS cantidadCompras,
+                COALESCE(SUM(v.Total), 0) AS montoCompras,
+                COALESCE(SUM(v.utilidad), 0) AS gananciaGenerada
+            FROM ventas v
+            WHERE " . analyticsGetNonCanceledSalesClause('v') . "
+              AND v.Fecha BETWEEN ? AND ?
+            GROUP BY v.dniCliente
+        ) vp ON vp.dniCliente = c.Dni
         WHERE "
         . analyticsGetClientExclusionClause('c')
         . $activitySql
@@ -777,10 +752,7 @@ function analyticsGetClientsListData(
     );
 
     /*
-     * OBTENER CLIENTES
-     *
-     * Las métricas salen directamente de clientes.
-     * NO se recalculan desde ventas.
+     * OBTENER CLIENTES CON MÉTRICAS DEL PERÍODO
      */
     $rows = analyticsFetchAll(
         $conexionDB,
@@ -793,9 +765,9 @@ function analyticsGetClientsListData(
             c.Telefono,
             c.Fecha_Registro,
 
-            COALESCE(c.cantidadCompras, 0) AS cantidadCompras,
-            COALESCE(c.montoCompras, 0) AS montoCompras,
-            COALESCE(c.gananciaGenerada, 0) AS gananciaGenerada
+            COALESCE(vp.cantidadCompras, 0) AS cantidadCompras,
+            COALESCE(vp.montoCompras, 0) AS montoCompras,
+            COALESCE(vp.gananciaGenerada, 0) AS gananciaGenerada
 
         {$baseQuery}
 

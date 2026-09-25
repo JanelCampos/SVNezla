@@ -9,6 +9,7 @@ function obtenerDatosVenta($idVenta) {
                 v.Fecha, 
                 c.Nombre AS cliente, 
                 dva.Cod_articulo, 
+                COALESCE(a.codigoBarras, '') AS codigoBarras,
                 dva.nombreArticulo as Nombre, 
                 dva.Cantidad, 
                 dva.precio_venta, 
@@ -28,6 +29,7 @@ function obtenerDatosVenta($idVenta) {
             INNER JOIN caja ca ON ca.IdCaja = v.Cod_caja 
             INNER JOIN empleados e ON ca.Cod_Empleado = e.IdEmpleado
             INNER JOIN detalle_venta_articulos dva ON dva.Cod_Venta = v.IdVenta
+            LEFT JOIN articulos a ON a.IdArticulo = dva.Cod_articulo
             WHERE v.IdVenta = ?";
 
     $stmt = $conexionDB->prepare($sql);
