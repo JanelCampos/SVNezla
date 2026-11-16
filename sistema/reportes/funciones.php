@@ -2,13 +2,14 @@
     include "../../conexion.php";
 
     function actualizarEstadoDeVenta($conexionDB,$idVenta,$estadoVenta,$efectivo,$tarjeta,$vuelto,$saldo,$metodoPago){
+        $limpiarFechaLimitePago = $estadoVenta === 'pagado' ? 1 : 0;
         $query_update = $conexionDB->prepare("
             UPDATE ventas
             SET Estado = ?, efectivo = ?, tarjeta = ?, vuelto = ?, saldo = ?, Medio_Pago = ?,
-                Fecha_Limite_Pago = CASE WHEN ? = 'pagado' THEN NULL ELSE Fecha_Limite_Pago END
+                Fecha_Limite_Pago = CASE WHEN ? = 1 THEN NULL ELSE Fecha_Limite_Pago END
             WHERE IdVenta = ?
         ");
-        $query_update->bind_param("sddddssi",$estadoVenta,$efectivo,$tarjeta,$vuelto,$saldo,$metodoPago,$estadoVenta,$idVenta);
+        $query_update->bind_param("sddddsii",$estadoVenta,$efectivo,$tarjeta,$vuelto,$saldo,$metodoPago,$limpiarFechaLimitePago,$idVenta);
         if($query_update->execute()){
             return true;
         }else{
@@ -111,8 +112,8 @@
         }
 
         $query_insert = $conexionDB->prepare("
-            INSERT INTO caja(Actividad,Monto_inicial,totalEfectivoDia,totalTarjetaDia,totalCajaDia,utilidadDia,TotalEfectivo,TotalTarjeta,Total_caja,Utilidad,Cod_Empleado,Estado)
-            VALUES(?,?,?,?,?,?,?,?,?,?,?,?)
+            INSERT INTO caja(Actividad,Monto_inicial,Monto_salida,totalEfectivoDia,totalTarjetaDia,totalCajaDia,utilidadDia,TotalEfectivo,TotalTarjeta,Total_caja,Utilidad,Cod_Empleado,Estado)
+            VALUES(?,?,0,?,?,?,?,?,?,?,?,?,?)
         ");
         $actividad = 'Pago venta pendiente';
         $estado = 'Abierto';
