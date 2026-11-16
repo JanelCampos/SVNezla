@@ -55,6 +55,7 @@
                     <a href="../operaciones/gastos.php" class="btn_new"><i class="fas fa-plus"></i> Registrar Gasto</a>
                     <a href="gastosDelDia.php" class="btn_new"><i class="fas fa-plus"></i> Gastos del día</a>
                     <a href="gastosDelMes.php" class="btn_new"><i class="fas fa-plus"></i> Gastos del mes</a>
+                    <a href="ventasLibres.php" class="btn btn-outline-secondary">Ventas libres</a>
                 </div>
             </div>
         </div>

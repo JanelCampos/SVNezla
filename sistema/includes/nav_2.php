@@ -81,6 +81,7 @@
                 <?php if ($_SESSION['rol'] == 1) { ?>
                     <li><a class="dropdown-item" href="../reportes/reportes.php">Analitica</a></li>
                     <li><a class="dropdown-item" href="../reportes/gastos.php">Gastos</a></li>
+                    <li><a class="dropdown-item" href="../reportes/ventasLibres.php">Ventas libres</a></li>
                     <li><a class="dropdown-item" href="../reportes/estadisticas.php">Productos</a></li>
                     <li><hr class="dropdown-divider"></li>
                     <li><a class="dropdown-item" href="../reportes/ventas_por_vendedor.php">Ventas por vendedor</a></li>

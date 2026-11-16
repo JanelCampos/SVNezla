@@ -31,6 +31,7 @@ $topProducts = $reportData['top_products'];
             <div class="analytics-actions">
                 <a href="ventas.php" class="btn btn-outline-primary">Listado de ventas</a>
                 <a href="gastos.php" class="btn btn-outline-secondary">Gastos</a>
+                <a href="ventasLibres.php" class="btn btn-outline-secondary">Ventas libres</a>
                 <a href="estadisticas.php" class="btn btn-primary">Reportes de productos</a>
             </div>
         </div>
