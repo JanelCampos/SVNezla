@@ -2,55 +2,34 @@
     session_start();
     include "../../conexion.php";
 
-    $deleteClienteTemp = $conexionDB->prepare("
-        DELETE 
-        FROM cliente_temp
-    ");
-    if($deleteClienteTemp){
-        if($deleteClienteTemp->execute()){
-            $query = $conexionDB->prepare("
-                SELECT codArticulo, cantidad, FactorAplicado
-                FROM detalle_temp
-            ");
-            if($query->execute()){ 
-                $result = $query->get_result();
-                $row = $result->num_rows;
-                if($row > 0){
-                    while($producto = $result->fetch_assoc()){
-                        $codArticulo = $producto['codArticulo'];
-                        $cantidad = floatval($producto['cantidad']);
-                        $factor = floatval(isset($producto['FactorAplicado']) ? $producto['FactorAplicado'] : 1);
-                        $cantidadDevolver = $cantidad / $factor;
-                        
-                        $query_update = $conexionDB->prepare("
-                            UPDATE articulos
-                            SET Cantidad = Cantidad + ?
-                            WHERE IdArticulo = ?
-                        ");
-                        if($query_update){
-                            $query_update->bind_param("di", $cantidadDevolver, $codArticulo);
-                            if($query_update->execute()){
-                            }
-                        }
-                    }
-                    $deleteDetalleTemp = $conexionDB->prepare("
-                        DELETE
-                        FROM detalle_temp
-                    ");
-                    if($deleteDetalleTemp){
-                        $deleteDetalleTemp->execute();
-                    }
-                }else{
-                    $deleteDetalleTemp = $conexionDB->prepare("
-                        DELETE
-                        FROM detalle_temp
-                    ");
-                    if($deleteDetalleTemp){
-                        $deleteDetalleTemp->execute();
-                    }
+    $idVentaEditar = isset($_GET['editar']) ? intval($_GET['editar']) : 0;
+    if ($idVentaEditar <= 0) {
+        $query = $conexionDB->prepare("
+            SELECT codArticulo, cantidad, FactorAplicado
+            FROM detalle_temp
+        ");
+        if ($query && $query->execute()) {
+            $result = $query->get_result();
+            while ($producto = $result->fetch_assoc()) {
+                $codArticulo = $producto['codArticulo'];
+                $cantidad = floatval($producto['cantidad']);
+                $factor = floatval(isset($producto['FactorAplicado']) ? $producto['FactorAplicado'] : 1);
+                $cantidadDevolver = $factor > 0 ? $cantidad / $factor : $cantidad;
+
+                $query_update = $conexionDB->prepare("
+                    UPDATE articulos
+                    SET Cantidad = Cantidad + ?
+                    WHERE IdArticulo = ?
+                ");
+                if ($query_update) {
+                    $query_update->bind_param("di", $cantidadDevolver, $codArticulo);
+                    $query_update->execute();
+                    $query_update->close();
                 }
             }
+            $query->close();
         }
+        $conexionDB->query("DELETE FROM detalle_temp");
     }
 ?>
 <!DOCTYPE html>
@@ -65,6 +44,7 @@
 <body>
     <?php include "../includes/header_2.php"; ?>
     <div id="rol" data-rol="<?= $_SESSION['rol']; ?>"></div>
+    <script>window._idVentaEditar = <?= $idVentaEditar; ?>;</script>
     <?php
         $usuario = $_SESSION['idUser'];
         $query = mysqli_query($conexionDB, "SELECT Estado, IdCaja FROM caja WHERE IdCaja = (SELECT MAX(IdCaja) FROM caja)");
@@ -77,14 +57,14 @@
         // }else{
         //     $estado = "Cerrado";
         // }
-        if($estado == 'Abierto'){
+        if($estado == 'Abierto' || $idVentaEditar > 0){
     ?>
     <div class="container-fluid" style="padding-top: 110px;">
         <div class="row g-3">
             <div class="col-lg-2 col-md-6">
                 <div class="card shadow-sm h-100 bg-white">
                     <div class="card-header text-center">
-                        <h5 class="mb-0">Datos del cliente</h5>
+                        <h5 class="mb-0"><?= $idVentaEditar > 0 ? 'Cliente de la venta' : 'Datos del cliente'; ?></h5>
                     </div>
                     <div class="card-body">
                         <form action="" class="form_venta">
@@ -109,8 +89,9 @@
                             <label for="fechaRegistroCliente">Fecha de registro:</label>
                             <input type="date" id="fechaRegistroCliente" name="fechaRegistroCliente" value="<?php echo date('Y-m-d'); ?>">
                             <br>
-                            <button id="registrarCliente" class="btn btn-primary" type="button" onclick="añadirCliente()">Guardar</button>
-                            <button class="btn btn-secondary" type="button" onclick="quitarCliente()">Quitar</button>
+                            <?php if ($idVentaEditar <= 0) { ?>
+                                <button class="btn btn-secondary" type="button" onclick="limpiarClienteVenta()">Limpiar cliente</button>
+                            <?php } ?>
                         </form>
                     </div>
                 </div>
@@ -132,7 +113,7 @@
             <div class="col-lg-5 col-md-6">
                 <div class="card shadow-sm h-100 bg-white">
                     <div class="card-header text-center">
-                        <h5 class="mb-0">Detalle de la venta</h5>
+                        <h5 class="mb-0"><?= $idVentaEditar > 0 ? 'Editar venta #' . $idVentaEditar : 'Detalle de la venta'; ?></h5>
                     </div>
                     <div class="card-body">
                         <div class="table-responsive">
@@ -161,48 +142,83 @@
                     </div>
                     <div class="card-body">
                         <form action="" method="post" class="form_venta">
-                            <label for="estadoVenta">Estado</label>
-                            <select name="estadoVenta" id="estadoVenta">
-                                <option value="pagado" selected>Pagado</option>
-                                <option value="pendiente">Pendiente</option>
-                                <option value="saldo">Saldo</option>
-                            </select>
-                            <div id="metodoPagoContainer">
-                                <label for="metodoPago">Metodo de pago</label>
-                                <select name="metodoPago" id="metodoPago">
-                                    <option value="efectivo" selected>Efectivo</option>
-                                    <option value="tarjeta">Tarjeta</option>
-                                    <option value="ambos">Ambos</option>
-                                </select>
-                            </div>
-                            <div id="montoEfectivo">
-                                <label for="efectivo">Monto efectivo: </label>
-                                <input type="number" name="efectivo" id="efectivo" step="0.01">
-                            </div>
-                            <div id="montoTarjeta">
-                                <label for="tarjeta">Monto tarjeta: </label>
-                                <input type="number" name="tarjeta" id="tarjeta" step="0.01">
-                            </div>
-                            <div id="vueltoContainer">
-                                <label for="vuelto">Vuelto: </label>
-                                <input type="number" name="vuelto" id="vuelto" readonly value="0.00">
-                            </div>
-                            <div id="metodoVueltoContainer">
-                                <label for="metodoVuelto">M. vuelto</label>
-                                <select name="metodoVuelto" id="metodoVuelto">
-                                    <option value="efectivo" selected>Efectivo</option>
-                                    <option value="tarjeta">Tarjeta</option>
-                                </select>
-                            </div>
-                            <div id="saldoContainer">
-                                <label for="saldo">Saldo: </label>
-                                <input type="number" name="saldo" id="saldo" readonly value="0.00">
-                            </div>
-                            <label for="fechaVenta">Fecha: </label>
-                            <input type="datetime-local" name="fechaVenta" id="fechaVenta" value="<?php echo date('Y-m-d H:i'); ?>">
+                            <?php if ($idVentaEditar > 0) { ?>
+                                <p id="avisoPagoEdicion" class="alert alert-info py-2 small">Cargando datos de pago...</p>
+                            <?php } ?>
+                            <?php if ($idVentaEditar > 0) { ?>
+                                <div class="mb-2">
+                                    <label for="pagoEdicion">Pagado:</label>
+                                    <input type="text" id="pagoEdicion" class="form-control form-control-sm" readonly>
+                                </div>
+                                <div class="mb-2">
+                                    <label for="saldoEdicion">Saldo:</label>
+                                    <input type="text" id="saldoEdicion" class="form-control form-control-sm" readonly>
+                                </div>
+                                <div class="mb-2">
+                                    <label for="estadoEdicion">Estado:</label>
+                                    <input type="text" id="estadoEdicion" class="form-control form-control-sm" readonly>
+                                </div>
+                                <div id="fechaLimitePagoEdicionContainer" class="mb-2" style="display:none;">
+                                    <label for="fechaLimitePagoEdicion">Fecha límite de pago:</label>
+                                    <input type="date" id="fechaLimitePagoEdicion" class="form-control form-control-sm">
+                                </div>
+                                <div id="devolucionEdicionContainer" class="mb-2" style="display:none;">
+                                    <label for="devolucionEdicion">Devolución:</label>
+                                    <input type="text" id="devolucionEdicion" class="form-control form-control-sm" readonly>
+                                </div>
+                                <div id="metodoVueltoContainer" style="display:none;">
+                                    <label for="metodoVuelto">Método de devolución</label>
+                                    <select name="metodoVuelto" id="metodoVuelto" class="form-select form-select-sm">
+                                        <option value="efectivo" selected>Efectivo</option>
+                                        <option value="tarjeta">Tarjeta</option>
+                                    </select>
+                                </div>
+                            <?php } else { ?>
+                                <div id="metodoPagoContainer">
+                                    <label for="metodoPago">Metodo de pago</label>
+                                    <select name="metodoPago" id="metodoPago">
+                                        <option value="efectivo" selected>Efectivo</option>
+                                        <option value="tarjeta">Tarjeta</option>
+                                        <option value="ambos">Ambos</option>
+                                    </select>
+                                </div>
+                                <div id="montoEfectivo">
+                                    <label for="efectivo">Monto efectivo: </label>
+                                    <input type="number" name="efectivo" id="efectivo" step="0.01">
+                                </div>
+                                <div id="montoTarjeta">
+                                    <label for="tarjeta">Monto tarjeta: </label>
+                                    <input type="number" name="tarjeta" id="tarjeta" step="0.01">
+                                </div>
+                                <div id="saldoContainer" class="mb-2">
+                                    <label for="saldo">Saldo: </label>
+                                    <input type="number" name="saldo" id="saldo" class="form-control" readonly value="0.00">
+                                </div>
+                                <div id="fechaLimitePagoContainer" class="mb-2" style="display:none;">
+                                    <label for="fechaLimitePago">Fecha límite de pago:</label>
+                                    <input type="date" name="fechaLimitePago" id="fechaLimitePago" class="form-control" min="<?php echo date('Y-m-d');  ?>" >
+                                </div>
+                                <div id="vueltoContainer">
+                                    <label for="vuelto">Vuelto: </label>
+                                    <input type="number" name="vuelto" id="vuelto" readonly value="0.00">
+                                </div>
+                                <div id="metodoVueltoContainer">
+                                    <label for="metodoVuelto">M. vuelto</label>
+                                    <select name="metodoVuelto" id="metodoVuelto">
+                                        <option value="efectivo" selected>Efectivo</option>
+                                        <option value="tarjeta">Tarjeta</option>
+                                    </select>
+                                </div>
+                                <label for="fechaVenta">Fecha: </label>
+                                <input type="datetime-local" name="fechaVenta" id="fechaVenta" value="<?php echo date('Y-m-d H:i'); ?>">
+                            <?php } ?>
                             <br>
-                            <button class="btn btn-primary" type="button" onclick="procesarVenta()">Procesar</button>
-                            <button class="btn btn-secondary" type="button" onclick="limpiarVenta()">Anular</button>
+                            <button class="btn btn-primary" type="button" onclick="procesarVenta()"><?= $idVentaEditar > 0 ? 'Guardar cambios' : 'Procesar'; ?></button>
+                            <?php if ($idVentaEditar > 0) { ?>
+                                <a href="../reportes/ventas.php" class="btn btn-secondary">Cancelar</a>
+                            <?php } else { ?>
+                                <button class="btn btn-secondary" type="button" onclick="limpiarVenta()">Anular</button>
+                            <?php } ?>
                         </form>
                     </div>
                 </div>
@@ -262,9 +278,13 @@
                             <label for="codigoBarra" class="form-label">Codigo de baras</label>
                             <input type="text" id="codigoBarra" name="codigoBarra" class="form-control" readonly>
                         </div>
-                        <div class="col-md-9">
+                        <div class="col-md-6">
                             <label for="nombreProducto" class="form-label">Nombre del producto</label>
                             <input type="text" id="nombreProducto" name="nombreProducto" class="form-control" readonly>
+                        </div>
+                        <div class="col-md-3">
+                            <label for="marcaProducto" class="form-label">Marca</label>
+                            <input type="text" id="marcaProducto" name="marcaProducto" class="form-control" readonly>
                         </div>
                     </div>
                     <div class="row g-2 mb-3">
@@ -339,6 +359,169 @@
             </div>
         </div>
     </div>
+    <?php if ($idVentaEditar > 0) { ?>
+    <script>
+        window._detalleVentaEditar = [];
+
+        function escaparTextoVenta(valor) {
+            return String(valor == null ? '' : valor).replace(/[&<>"']/g, caracter => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[caracter]));
+        }
+
+        function cargarVentaParaEditar() {
+            fetch('../reportes/obtener_venta_edicion.php?id=' + encodeURIComponent(window._idVentaEditar))
+                .then(response => response.json())
+                .then(resp => {
+                    if (!resp.resultado) throw new Error(resp.mensaje || 'No se pudo cargar la venta');
+                    const venta = resp.venta;
+                    window._totalVentaOriginal = Number(venta.Total || 0);
+                    window._estadoVentaOriginal = venta.Estado === 'saldo' ? 'pendiente' : venta.Estado;
+                    window._medioPagoOriginal = venta.Medio_Pago || 'efectivo';
+                    window._fechaLimitePagoOriginal = venta.Fecha_Limite_Pago || '';
+                    document.getElementById('fechaLimitePagoEdicion').value = window._fechaLimitePagoOriginal;
+                    const dni = document.getElementById('dniCliente');
+                    dni.value = venta.dniCliente || '';
+                    dni.disabled = true;
+                    const nombre = document.getElementById('nombreCliente');
+                    nombre.value = venta.NombreCliente || '';
+                    nombre.disabled = true;
+                    document.getElementById('rucCliente').value = venta.ruc || '';
+                    document.getElementById('rucCliente').disabled = true;
+                    document.getElementById('direccionCliente').value = venta.direccion || '';
+                    document.getElementById('direccionCliente').disabled = true;
+                    document.getElementById('telefonoCliente').value = venta.Telefono || '';
+                    document.getElementById('telefonoCliente').disabled = true;
+                    document.getElementById('fechaRegistroCliente').disabled = true;
+                    const botonRegistrarCliente = document.getElementById('registrarCliente');
+                    if (botonRegistrarCliente) botonRegistrarCliente.classList.add('d-none');
+                    window._stockOriginalVenta = {};
+                    window._detalleVentaEditar = resp.detalle.map(item => ({
+                        Cod_Articulo: Number(item.Cod_Articulo),
+                        nombreArticulo: item.nombreArticulo,
+                        cantidad: Number(item.Cantidad),
+                        precio_venta: Number(item.Precio_Venta),
+                        PorcentajeDescuento: Number(item.PorcentajeDescuento) || 0,
+                        PrecioConDescuento: Number(item.PrecioConDescuento) || Number(item.Precio_Venta),
+                        aplicarDescuento: Number(item.PorcentajeDescuento) > 0,
+                        Unidad: item.Unidad || 'unidad',
+                        FactorAplicado: Number(item.FactorAplicado) || 1,
+                        descuentos: item.descuentos || []
+                    }));
+                    window._detalleVentaEditar.forEach(item => {
+                        const id = item.Cod_Articulo;
+                        window._stockOriginalVenta[id] = (window._stockOriginalVenta[id] || 0) + item.cantidad / item.FactorAplicado;
+                    });
+                    window._ventaPagadaOriginal = Math.max(0,
+                        Number(venta.efectivo || 0) + Number(venta.tarjeta || 0) - Number(venta.vuelto || 0)
+                    );
+                    renderDetalleVentaEdicion();
+                })
+                .catch(error => mostrarAlertaErrorTiempo(error.message));
+        }
+
+        function renderDetalleVentaEdicion() {
+            let total = 0;
+            let html = '';
+            window._detalleVentaEditar.forEach((item, indice) => {
+                const precio = Number(item.PrecioConDescuento || item.precio_venta);
+                const subtotal = Number((Number(item.cantidad) * precio).toFixed(2));
+                total += subtotal;
+                html += '<tr><td>' + escaparTextoVenta(item.nombreArticulo) + '</td>'
+                    + '<td><input type="number" min="0.01" step="0.01" class="form-control form-control-sm" style="max-width:100px" value="' + item.cantidad + '" onchange="cambiarCantidadVentaEdicion(' + indice + ', this.value)"></td>'
+                    + '<td>S/. ' + precio.toFixed(2) + '</td><td>' + (item.PorcentajeDescuento > 0 ? Number(item.PorcentajeDescuento).toFixed(1) + '%' : '-') + '</td>'
+                    + '<td>S/. ' + subtotal.toFixed(2) + '</td><td><button class="btn btn-danger btn-sm" type="button" onclick="quitarProductoVentaEdicion(' + indice + ')"><i class="far fa-trash-alt"></i></button></td></tr>';
+            });
+            total = Number(total.toFixed(2));
+            const montoPagado = Number(window._ventaPagadaOriginal || 0);
+            const saldoNuevo = Math.max(0, total - montoPagado);
+            const devolucion = Math.max(0, montoPagado - total);
+            const estadoNuevo = saldoNuevo <= 0.009 ? 'pagado' : 'pendiente';
+            window._saldoEdicionActual = saldoNuevo;
+            html += '<tr><td colspan="4" class="text-end"><strong>Total venta</strong></td><td id="totalVenta" data-total="' + total.toFixed(2) + '"><strong>S/. ' + total.toFixed(2) + '</strong></td><td></td></tr>';
+            document.getElementById('datosVenta').innerHTML = html;
+            document.getElementById('pagoEdicion').value = 'S/. ' + montoPagado.toFixed(2);
+            document.getElementById('saldoEdicion').value = 'S/. ' + saldoNuevo.toFixed(2);
+            document.getElementById('estadoEdicion').value = estadoNuevo;
+            const fechaLimiteEdicion = document.getElementById('fechaLimitePagoEdicion');
+            const fechaLimiteEdicionContainer = document.getElementById('fechaLimitePagoEdicionContainer');
+            fechaLimiteEdicionContainer.style.display = saldoNuevo > 0.009 ? 'block' : 'none';
+            fechaLimiteEdicion.required = saldoNuevo > 0.009;
+            if (saldoNuevo <= 0.009) fechaLimiteEdicion.value = '';
+            else if (!fechaLimiteEdicion.value) fechaLimiteEdicion.value = window._fechaLimitePagoOriginal || '';
+            document.getElementById('devolucionEdicionContainer').style.display = devolucion > 0.009 ? 'block' : 'none';
+            document.getElementById('devolucionEdicion').value = 'S/. ' + devolucion.toFixed(2);
+            document.getElementById('avisoPagoEdicion').textContent = devolucion > 0.009
+                ? 'El total nuevo es menor a lo pagado. Se devolverá la diferencia al guardar.'
+                : 'Los pagos existentes se conservan; el estado y saldo se recalcularán al guardar.';
+            document.getElementById('metodoVueltoContainer').style.display = devolucion > 0.009 ? 'block' : 'none';
+        }
+
+        function cambiarCantidadVentaEdicion(indice, valor) {
+            const cantidad = Number(valor);
+            if (!Number.isFinite(cantidad) || cantidad <= 0) {
+                mostrarAlertaErrorTiempo('La cantidad debe ser mayor a cero');
+                renderDetalleVentaEdicion();
+                return;
+            }
+            const item = window._detalleVentaEditar[indice];
+            item.cantidad = cantidad;
+            if (item.aplicarDescuento) {
+                const cantidadBase = cantidad / (Number(item.FactorAplicado) || 1);
+                let descuento = 0;
+                (item.descuentos || []).forEach(regla => {
+                    if (cantidadBase >= Number(regla.CantidadMinima)) descuento = Number(regla.PorcentajeDescuento);
+                });
+                item.PorcentajeDescuento = descuento;
+                item.PrecioConDescuento = Number((Number(item.precio_venta) * (1 - descuento / 100)).toFixed(2));
+            }
+            renderDetalleVentaEdicion();
+        }
+
+        function quitarProductoVentaEdicion(indice) {
+            window._detalleVentaEditar.splice(indice, 1);
+            renderDetalleVentaEdicion();
+        }
+
+        function añadirProductoAEdicion(idArticulo, precioVenta, stockVenta, unidad, factorAplicado, porcentajeDescuento, precioConDescuento, aplicarDescuento) {
+            const id = Number(idArticulo);
+            const cantidad = Number(stockVenta);
+            const precio = Number(precioVenta);
+            const factor = Number(factorAplicado) || 1;
+            if (!id || cantidad <= 0 || precio <= 0) {
+                mostrarAlertaErrorTiempo('Verifica la cantidad y el precio del artículo');
+                return;
+            }
+            fetch('../operaciones/get_producto.php?id=' + encodeURIComponent(id))
+                .then(response => response.json())
+                .then(resp => {
+                    if (!resp.resultado) throw new Error('No se pudo verificar el artículo');
+                    const article = resp.datos;
+                    const stockLiberado = window._stockOriginalVenta[id] || 0;
+                    const stockEnDetalle = window._detalleVentaEditar
+                        .filter(item => Number(item.Cod_Articulo) === id)
+                        .reduce((total, item) => total + Number(item.cantidad) / (Number(item.FactorAplicado) || 1), 0);
+                    if (Number(article.Cantidad) + stockLiberado < stockEnDetalle + cantidad / factor) throw new Error('Stock insuficiente para esta cantidad');
+                    window._detalleVentaEditar.push({
+                        Cod_Articulo: id,
+                        nombreArticulo: article.Nombre,
+                        cantidad: cantidad,
+                        precio_venta: precio,
+                        PorcentajeDescuento: Number(porcentajeDescuento) || 0,
+                        PrecioConDescuento: Number(precioConDescuento) || precio,
+                        aplicarDescuento: aplicarDescuento,
+                        Unidad: unidad || article.Unidad_Base || 'unidad',
+                        FactorAplicado: factor,
+                        descuentos: resp.descuentos || []
+                    });
+                    renderDetalleVentaEdicion();
+                    ocultarFormulario('añadirProducto');
+                    mostrarAlertaExitoTiempo('Producto añadido a la venta');
+                })
+                .catch(error => mostrarAlertaErrorTiempo(error.message));
+        }
+
+        document.addEventListener('DOMContentLoaded', cargarVentaParaEditar);
+    </script>
+    <?php } ?>
     <?php include "../includes/footer_2.php"; ?>
     
 </body>

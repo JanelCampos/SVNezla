@@ -16,6 +16,10 @@
 #metodoVueltoContainer,
 #montoTarjeta,
 #vueltoContainer,
+#fechaLimitePagoContainer {
+    display: none;
+}
+
 #saldoContainer {
     display: none;
 }

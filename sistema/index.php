@@ -81,7 +81,7 @@ $estadoCaja = $estadoCajaRow['Estado'] ?? 'Cerrado';
                 <article class="analytics-kpi">
                     <span>Cartera pendiente</span>
                     <strong>S/. <?php echo number_format($overview['pending_balance'], 2); ?></strong>
-                    <small><?php echo (int)$overview['pending_sales']; ?> ventas con saldo o pendiente</small>
+                    <small><?php echo (int)$overview['pending_sales']; ?> ventas pendientes de pago</small>
                 </article>
                 <article class="analytics-kpi">
                     <span>Productos agotados</span>

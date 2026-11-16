@@ -67,7 +67,7 @@
         die("Cotización no encontrada");
     }
 
-    $sqlDet = "SELECT dc.*, COALESCE(a.codigoBarras, '') AS codigoBarras 
+    $sqlDet = "SELECT dc.*, COALESCE(a.codigoBarras, '') AS codigoBarras, COALESCE(a.Marca, '') AS marca  
                FROM detalle_cotizacion dc 
                LEFT JOIN articulos a ON a.IdArticulo = dc.Cod_Articulo 
                WHERE dc.Cod_Cotizacion = ? 
@@ -118,6 +118,7 @@
                 <th>Item</th>
                 <th>Código</th>
                 <th>Descripción</th>
+                <th>Marca</th>
                 <th>Cantidad</th>
                 <th>Precio</th>
                 <th>Total</th>
@@ -139,6 +140,7 @@
             echo '<td align="center">' . $item . '</td>';
             echo '<td align="center">' . htmlspecialchars($codigo) . '</td>';
             echo '<td>' . htmlspecialchars($d['NombreArticulo']) . '</td>';
+            echo '<td>' . htmlspecialchars($d['marca']) . '</td>';
             echo '<td align="center">' . number_format($cant, 2) . htmlspecialchars($unidad) . '</td>';
             echo '<td align="right">S/. ' . number_format($precio, 2) . '</td>';
             echo '<td align="right">S/. ' . number_format($sub, 2) . '</td>';
@@ -280,9 +282,9 @@
         if ($pdf->GetY() < $y1) $pdf->SetY($y1);
         $pdf->Ln(4);
 
-        $headers = ['Item', 'Código', 'Descripción', 'Cantidad', 'Precio', 'Total'];
-        $widths = [15, 45, 137, 25, 25, 30];
-        $aligns = ['C', 'C', 'L', 'C', 'R', 'R'];
+        $headers = ['Item', 'Código', 'Descripción', 'Marca', 'Cantidad', 'Precio', 'Total'];
+        $widths = [15, 45, 117, 20, 25, 25, 30];
+        $aligns = ['C', 'C', 'L', 'C', 'C', 'R', 'R'];
         $pdf->TableHeader($headers, $widths, $aligns);
 
         $item = 1;
@@ -300,6 +302,7 @@
                 $item,
                 $codigo,
                 $d['NombreArticulo'],
+                $d['marca'],
                 number_format($cant, 2) . $unidad,
                 'S/. ' . number_format($precio, 2),
                 'S/. ' . number_format($sub, 2)

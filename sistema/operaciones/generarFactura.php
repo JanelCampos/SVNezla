@@ -116,6 +116,7 @@ $sqlp = "
         dva.Cod_articulo,
 
         COALESCE(a.codigoBarras, '') AS codigoBarras,
+        COALESCE(a.Marca, '') AS marca,
 
         dva.nombreArticulo,
 
@@ -198,9 +199,20 @@ $pdf->Cell(
 
 // 3. DESCRIPCIÓN
 $pdf->Cell(
-    85,
+    65,
     8,
     mb_convert_encoding('DESCRIPCIÓN', 'ISO-8859-1', 'UTF-8'),
+    1,
+    0,
+    'C',
+    true
+);
+
+// 3.1 Marca
+$pdf->Cell(
+    20,
+    8,
+    mb_convert_encoding('MARCA', 'ISO-8859-1', 'UTF-8'),
     1,
     0,
     'C',
@@ -353,9 +365,26 @@ if ($queryprod && $queryprod->num_rows > 0) {
             );
 
         $pdf->Cell(
-            85,
+            65,
             7,
             $nombreProducto,
+            1,
+            0,
+            'L'
+        );
+
+        // 3.1 MARCA
+        $marca =
+            mb_convert_encoding(
+                $fila['marca'],
+                'ISO-8859-1',
+                'UTF-8'
+            );
+
+        $pdf->Cell(
+            20,
+            7,
+            $marca,
             1,
             0,
             'L'

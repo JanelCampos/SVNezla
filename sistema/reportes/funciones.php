@@ -1,13 +1,14 @@
 <?php 
     include "../../conexion.php";
 
-    function actualizarEstadoDeVenta($conexionDB,$idVenta,$estadoVenta,$efectivo,$tarjeta,$saldo){
+    function actualizarEstadoDeVenta($conexionDB,$idVenta,$estadoVenta,$efectivo,$tarjeta,$vuelto,$saldo,$metodoPago){
         $query_update = $conexionDB->prepare("
             UPDATE ventas
-            SET Estado = ?, efectivo = ?, tarjeta = ?, saldo = ? 
+            SET Estado = ?, efectivo = ?, tarjeta = ?, vuelto = ?, saldo = ?, Medio_Pago = ?,
+                Fecha_Limite_Pago = CASE WHEN ? = 'pagado' THEN NULL ELSE Fecha_Limite_Pago END
             WHERE IdVenta = ?
         ");
-        $query_update->bind_param("sdddi",$estadoVenta,$efectivo,$tarjeta,$saldo,$idVenta);
+        $query_update->bind_param("sddddssi",$estadoVenta,$efectivo,$tarjeta,$vuelto,$saldo,$metodoPago,$estadoVenta,$idVenta);
         if($query_update->execute()){
             return true;
         }else{
@@ -16,7 +17,7 @@
     }
 
     function registrarVentaPendienteEnCliente($conexionDB,$dniCliente,$estadoVenta,$efectivo,$tarjeta,$utilidad,$totalVenta){        
-        if($estadoVenta === 'saldo'){
+        if($estadoVenta !== 'pagado'){
             $totalVenta = 0;
             $utilidad = 0;
             // $totalIngreso = $efectivo + $tarjeta;
@@ -212,41 +213,25 @@
     function quitarVentaDeCaja($conexionDB,$estadoVenta,$totalVenta,$actividad,$estadoCaja,$metodoPago,$utilidadVenta,$saldo){
         include "../includes/total_caja.php";
 
-        if($estadoVenta === 'pagado'){
+        $montoDevuelto = $estadoVenta === 'pagado'
+            ? $totalVenta
+            : max(0, $totalVenta - $saldo);
+        if($montoDevuelto > 0){
             if($metodoPago === 'efectivo'){
-                $totalEfectivo -= $totalVenta;
-                $totalEfectivoDia -= $totalVenta;
-            }
-            if($metodoPago === 'tarjeta'){
-                $totalTarjeta -= $totalVenta;
-                $totalTarjetaDia -= $totalVenta;
+                $totalEfectivo -= $montoDevuelto;
+                $totalEfectivoDia -= $montoDevuelto;
+            }else{
+                $totalTarjeta -= $montoDevuelto;
+                $totalTarjetaDia -= $montoDevuelto;
             }
 
-            $totalCaja -= $totalVenta;
-            $totalCajaDia -= $totalVenta;
-            $utilidadTotal -= $utilidadVenta;
-            $utilidadDia -= $utilidadVenta;
+            $totalCaja -= $montoDevuelto;
+            $totalCajaDia -= $montoDevuelto;
         }
 
-        if($estadoVenta === 'saldo'){
-            $dineroPagado = $totalVenta - $saldo;
-            $dineroCapital = $totalVenta - $utilidadVenta;
-            if($metodoPago === 'efectivo'){
-                $totalEfectivo -= $dineroPagado;
-                $totalEfectivoDia -= $dineroPagado;
-            }else{
-                $totalTarjeta -= $dineroPagado;
-                $totalTarjetaDia -= $dineroPagado;
-            }
-
-            $totalCaja -= $dineroPagado;
-            $totalCajaDia -= $dineroPagado;
-            if($dineroCapital > $utilidadVenta){
-                $gananciaParcial = $dineroCapital - $utilidadVenta;
-                $utilidadTotal -= $gananciaParcial;
-                $utilidadDia -= $gananciaParcial;
-            }
-            $totalVenta = $dineroPagado;
+        if($estadoVenta === 'pagado'){
+            $utilidadTotal -= $utilidadVenta;
+            $utilidadDia -= $utilidadVenta;
         }
 
         $query_insert = $conexionDB->prepare("
@@ -254,7 +239,7 @@
             VALUES(?,?,?,?,?,?,?,?,?,?,?,?)
         ");
         if($query_insert){
-            $query_insert->bind_param("sdddddddddis",$actividad,$totalVenta,$totalEfectivoDia,$totalTarjetaDia,$totalCajaDia,$utilidadDia,$totalEfectivo,$totalTarjeta,$totalCaja,$utilidadTotal,$user,$estadoCaja);
+            $query_insert->bind_param("sdddddddddis",$actividad,$montoDevuelto,$totalEfectivoDia,$totalTarjetaDia,$totalCajaDia,$utilidadDia,$totalEfectivo,$totalTarjeta,$totalCaja,$utilidadTotal,$user,$estadoCaja);
 
             if($query_insert->execute()){
                 return true;

@@ -480,7 +480,6 @@ $(document).ready(function() {
                         console.log(response);
                         if(response != 'error'){
                             var info = JSON.parse(response);
-                            //console.log(info);
                             generarPDF(info.Id_Cliente,info.IdVenta);
                             location.reload();
                         } else {
@@ -820,6 +819,7 @@ function mostrarFormulario(idFormulario, id){
                 document.getElementById('idProducto').value = data.IdArticulo;
                 document.getElementById('codigoBarra').value = data.codigoBarras;
                 document.getElementById('nombreProducto').value = data.Nombre;
+                document.getElementById('marcaProducto').value = data.Marca;
                 document.getElementById('stockProducto').value = data.Cantidad;
                 document.getElementById('cantidadActual').value = data.Cantidad;
                 var precioMinimo = parseFloat(data.Precio_Minimo) || 0;
@@ -1150,6 +1150,7 @@ function mostrarFormulario(idFormulario, id){
                 document.getElementById('idArticuloeditar').value = data.datos.IdArticulo;
                 document.getElementById('codigoBarrasEditar').value = data.datos.codigoBarras;
                 document.getElementById('nombreProductoEditar').value = data.datos.Nombre;
+                document.getElementById('marcaEditar').value = data.datos.Marca || '';
                 document.getElementById('precioCompraEditar').value = data.datos.Precio_Compra;
                 document.getElementById('precioVentaEditar').value = data.datos.Precio_Unitario;
                 document.getElementById('precioMinimoEditar').value = data.datos.Precio_Minimo || 0;
@@ -1654,26 +1655,26 @@ async function get_articulo(id) {
     })
 
     function calcularSaldo(){
-        var pagoEfectivo = parseFloat($('#efectivo').val());
-        var pagoTarjeta = parseFloat($('#tarjeta').val());
-        var totalVenta =  parseFloat($('#totalVenta').data('total'));
-        if(isNaN(totalVenta)){
-            totalVenta = 0;
-        }
-        if (isNaN(pagoEfectivo)) {
-            pagoEfectivo = 0;
-        }
-        if (isNaN(pagoTarjeta)) {
-            pagoTarjeta = 0;
-        }
-        var saldo = totalVenta - (pagoEfectivo + pagoTarjeta);
-        if(saldo > 0){
-            document.getElementById('saldoContainer').style.display = 'block';
-        }else{
-            document.getElementById('saldo').value = '';
-            document.getElementById('saldoContainer').style.display = 'none';
-        }
+        var pagoEfectivo = parseFloat($('#efectivo').val()) || 0;
+        var pagoTarjeta = parseFloat($('#tarjeta').val()) || 0;
+        var totalVenta = parseFloat($('#totalVenta').data('total')) || 0;
+        var saldo = Math.max(0, totalVenta - Math.min(totalVenta, pagoEfectivo + pagoTarjeta));
+        console.log(saldo);
+        var saldoContainer = document.getElementById('saldoContainer');
         $('#saldo').val(saldo.toFixed(2));
+        if(saldo > 0){
+            if (saldoContainer) saldoContainer.style.display = 'block';
+        }else{
+            saldoContainer.style.display = 'none';
+        }
+        var tieneSaldo = saldo > 0.009;
+        var fechaLimiteContainer = document.getElementById('fechaLimitePagoContainer');
+        var fechaLimite = document.getElementById('fechaLimitePago');
+        if (fechaLimiteContainer && fechaLimite) {
+            fechaLimiteContainer.style.display = tieneSaldo ? 'block' : 'none';
+            fechaLimite.required = tieneSaldo;
+            if (!tieneSaldo) fechaLimite.value = '';
+        }
     }
 
     function calcularVuelto(){
@@ -1689,7 +1690,7 @@ async function get_articulo(id) {
         if (isNaN(pagoTarjeta)) {
             pagoTarjeta = 0;
         }
-        var vuelto = (pagoEfectivo + pagoTarjeta) - totalVenta;
+        var vuelto = Math.max(0, pagoEfectivo + pagoTarjeta - totalVenta);
         if(vuelto > 0){
             document.getElementById('vueltoContainer').style.display = 'block';
             document.getElementById('metodoVueltoContainer').style.display = 'block';
@@ -1702,60 +1703,20 @@ async function get_articulo(id) {
     
 
 
-function quitarCliente(){
-    fetch('../operaciones/quitarCliente.php',{
-        method: 'DELETE',
-        headers: {
-            'content-type': 'application/json'
+function limpiarClienteVenta(){
+    ['idCliente', 'dniCliente', 'rucCliente', 'nombreCliente', 'direccionCliente', 'telefonoCliente'].forEach(function(id) {
+        var campo = document.getElementById(id);
+        if (campo) {
+            campo.value = '';
+            campo.removeAttribute('disabled');
         }
-    })
-    .then(response => response.json())
-    .then(data => {
-        if(data.resultado){
-            $('#dniCliente').removeAttr('disabled');
-            $('#rucCliente').removeAttr('disabled');
-            $('#nombreCliente').removeAttr('disabled');
-            $('#direccionCliente').removeAttr('disabled');
-            $('#telefonoCliente').removeAttr('disabled');
-            $('#fechaRegistroCliente').removeAttr('disabled');
-            $('#registrarCliente').removeAttr('disabled');
-
-            document.getElementById('dniCliente').value = '';
-            document.getElementById('rucCliente').value = '';
-            document.getElementById('nombreCliente').value = '';
-            document.getElementById('direccionCliente').value = '';
-            document.getElementById('telefonoCliente').value = '';
-            document.getElementById('fechaRegistroCliente').value = new Date().toISOString().split('T')[0];
-            mostrarAlertaExitoTiempo(data.message);
-        }else{
-            mostrarAlertaErrorTiempo(data.message);
-        }
-    })
-}
-
-function añadirCliente(){
-    var dniCliente = $('#dniCliente').val();
-    var nombreCliente = $('#nombreCliente').val();
-    if(dniCliente !== '' && nombreCliente !== ''){
-        var rucCliente = $('#rucCliente').val();
-        var direccionCliente = $('#direccionCliente').val();
-        var telefonoCliente = $('#telefonoCliente').val();
-        var fechaRegistro = $('#fechaRegistroCliente').val();
-        fetch('../operaciones/añadir_cliente_temp.php?dni='+dniCliente+'&ruc='+rucCliente+'&nombre='+nombreCliente+'&direccion='+direccionCliente+'&telefono='+telefonoCliente+'&fecha='+fechaRegistro)
-        .then(response => response.json())
-        .then(data => {
-            mostrarAlertaExitoTiempo('Cliente añadido correctamente');
-            $('#dniCliente').attr('disabled','disabled');
-            $('#rucCliente').attr('disabled','disabled');
-            $('#nombreCliente').attr('disabled','disabled');
-            $('#direccionCliente').attr('disabled','disabled');
-            $('#telefonoCliente').attr('disabled','disabled');
-            $('#fechaRegistroCliente').attr('disabled','disabled');
-            $('#registrarCliente').attr('disabled','disabled');
-        })
-    }else{
-        mostrarAlertaErrorTiempo('El Dni y el nombre no pueden estar vacios');
+    });
+    var fechaRegistro = document.getElementById('fechaRegistroCliente');
+    if (fechaRegistro) {
+        fechaRegistro.value = new Date().toISOString().split('T')[0];
+        fechaRegistro.removeAttribute('disabled');
     }
+    document.getElementById('dniCliente').focus();
 }
 
 function calcularEquivalenteAñadir() {
@@ -1870,6 +1831,7 @@ function calcularDescuentoVenta(){
             break;
         }
     }
+    if (!aplicarDescuento) porcentajeDto = 0;
     var precioConDescuento = precioUdM * (1 - (porcentajeDto / 100));
     var subTotal = precioConDescuento * cantidad;
     document.getElementById('descuentoMostrar').value = porcentajeDto.toFixed(2);
@@ -1905,10 +1867,17 @@ function añadirProducto(){
     var stockVenta = $('#stockVenta').val();
     var unidad = $('#unidadSeleccionada').val();
     var factorAplicado = $('#factorAplicado').val();
-    var porcentajeDescuento = $('#porcentajeDescuentoAplicado').val();
+    var porcentajeDescuento = $('#aplicarDescuento').is(':checked')
+        ? $('#porcentajeDescuentoAplicado').val()
+        : 0;
     var precioConDescuento = $('#precioConDescuentoMostrar').val();
     var precioMinimo = parseFloat($('#precioMinimoArticulo').val()) || 0;
     var aplicarDescuento = $('#aplicarDescuento').is(':checked');
+    if (window._idVentaEditar > 0 && typeof window.añadirProductoAEdicion === 'function') {
+        if (!aplicarDescuento) precioConDescuento = precioVenta;
+        añadirProductoAEdicion(idArticulo, precioVenta, stockVenta, unidad, factorAplicado, porcentajeDescuento, precioConDescuento, aplicarDescuento);
+        return;
+    }
     // if(aplicarDescuento){
     //     if (precioMinimo > 0 && parseFloat(precioConDescuento) < precioMinimo) {
     //         mostrarAlertaError('El precio con descuento (S/.' + precioConDescuento + ') está por debajo del precio mínimo permitido (S/.' + precioMinimo.toFixed(2) + ').');
@@ -1987,6 +1956,7 @@ function mostrarDatosVenta(data) {
             </tr>
         `;
     });
+    totalVenta = Number(totalVenta.toFixed(2));
     resultadosHtml += `
         <tr>
             <td colspan="4" class="text-end"><strong>Total</strong></td>
@@ -1997,6 +1967,9 @@ function mostrarDatosVenta(data) {
     $('#datosVenta').html(resultadosHtml);
     if (document.getElementById('efectivo')) {
         document.getElementById('efectivo').value = totalVenta.toFixed(2);
+        document.getElementById('tarjeta').value = '';
+        calcularVuelto();
+        calcularSaldo();
     }
 }
 
@@ -2027,10 +2000,14 @@ function limpiarDatosDePago(){
     document.getElementById('montoTarjeta').style.display = 'none';
     document.getElementById('vueltoContainer').style.display = 'none';
     document.getElementById('metodoVueltoContainer').style.display = 'none';
-    document.getElementById('saldoContainer').style.display = 'none';
     document.getElementById('montoEfectivo').style.display = 'block';
-    document.getElementById('estadoVenta').selectedIndex = 0;
+    var estadoVenta = document.getElementById('estadoVenta');
+    if (estadoVenta && estadoVenta.tagName === 'SELECT') {
+        estadoVenta.selectedIndex = 0;
+    }
     document.getElementById('metodoPago').selectedIndex = 0;
+    calcularVuelto();
+    calcularSaldo();
 }
 
 function mostrarAlertaError(mensaje){
@@ -2079,13 +2056,61 @@ function mostrarAlertaErrorTiempo(mensaje) {
 }
 
 function procesarVenta() {
-    var estadoVenta = $('#estadoVenta').val();
+    if (window._idVentaEditar > 0) {
+        if (!window._detalleVentaEditar || window._detalleVentaEditar.length === 0) {
+            mostrarAlertaErrorTiempo('La venta debe conservar al menos un artículo');
+            return;
+        }
+        var fechaLimiteEdicion = $('#fechaLimitePagoEdicion').val();
+        if (window._saldoEdicionActual > 0.009 && !fechaLimiteEdicion) {
+            mostrarAlertaErrorTiempo('Ingresa la fecha límite para pagar el saldo pendiente');
+            return;
+        }
+        fetch('../reportes/actualizar_venta.php', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({
+                idVenta: window._idVentaEditar,
+                detalle: window._detalleVentaEditar,
+                fechaLimitePago: fechaLimiteEdicion,
+                metodoVuelto: $('#metodoVuelto').val() || 'efectivo'
+            })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.resultado) {
+                mostrarAlertaExitoTiempo(data.mensaje);
+                setTimeout(() => window.location.replace('../reportes/ventas.php'), 900);
+            } else {
+                mostrarAlertaErrorTiempo(data.mensaje || 'No se pudo actualizar la venta');
+            }
+        })
+        .catch(() => mostrarAlertaErrorTiempo('Error de conexión al actualizar la venta'));
+        return;
+    }
     var metodoPago = $('#metodoPago').val();
     var efectivo = parseFloat($('#efectivo').val()) || 0;
     var tarjeta = parseFloat($('#tarjeta').val()) || 0; 
     var vuelto = parseFloat($('#vuelto').val()) || 0;
     var metodoVuelto = $('#metodoVuelto').val();
     var fechaVenta = $('#fechaVenta').val();
+    var saldo = parseFloat($('#saldo').val()) || 0;
+    var fechaLimitePago = $('#fechaLimitePago').val();
+    var dniCliente = $('#dniCliente').val();
+    var rucCliente = $('#rucCliente').val();
+    var nombreCliente = $('#nombreCliente').val();
+    var direccionCliente = $('#direccionCliente').val();
+    var telefonoCliente = $('#telefonoCliente').val();
+    var fechaRegistroCliente = $('#fechaRegistroCliente').val();
+
+    if (!dniCliente || !nombreCliente) {
+        mostrarAlertaErrorTiempo('El DNI y el nombre del cliente son obligatorios');
+        return;
+    }
+    if (saldo > 0.009 && !fechaLimitePago) {
+        mostrarAlertaErrorTiempo('Ingresa la fecha límite para pagar el saldo pendiente');
+        return;
+    }
 
     fetch('../operaciones/procesarVenta.php', {
         method: 'POST',
@@ -2093,13 +2118,19 @@ function procesarVenta() {
             'Content-Type': 'application/json'
         },
         body: JSON.stringify({
-            estadoVenta: estadoVenta,
             metodoPago: metodoPago,
             efectivo: efectivo,
             tarjeta: tarjeta,
             vuelto: vuelto,
             metodoVuelto: metodoVuelto,
-            fechaVenta: fechaVenta
+            fechaVenta: fechaVenta,
+            dniCliente: dniCliente,
+            rucCliente: rucCliente,
+            nombreCliente: nombreCliente,
+            direccionCliente: direccionCliente,
+            telefonoCliente: telefonoCliente,
+            fechaRegistroCliente: fechaRegistroCliente,
+            fechaLimitePago: fechaLimitePago
         })
     })
     .then(response => response.json())
@@ -2123,6 +2154,10 @@ function procesarVenta() {
 }
 
 function limpiarVenta() {
+    if (window._idVentaEditar > 0) {
+        window.location.replace('../reportes/ventas.php');
+        return;
+    }
     fetch("../operaciones/anularVenta.php")
         .then(response => response.json())
         .then(data => {
@@ -2557,12 +2592,22 @@ function buscarVenta(page = 1){
 
             // Itera sobre los datos recibidos y agrega filas a la tabla
             data.datos.forEach(function(item) {
-                var estadoVenta = item.Estado;
+                var estadoVenta = item.Estado === 'saldo' ? 'pendiente' : item.Estado;
+                var claseEstado = '';
+
+                // Determinar el color según el estado
+                if (estadoVenta === 'pagado') {
+                    claseEstado = 'bg-success';
+                } else if (estadoVenta === 'pendiente') {
+                    claseEstado = 'bg-warning text-dark';
+                } else {
+                    claseEstado = 'bg-danger';
+                }
                 var fila = `<tr>
                     <td>${item.IdVenta}</td>
                     <td>${item.Fecha}</td>
                     <td>${item.nempl}</td>
-                    <td>${item.dniCliente}</td>
+                    <td>${formatearFechaLimitePago(item.Fecha_Limite_Pago)}</td>
                     <td>${item.ruc}</td>
                     <td>${item.Nombre}</td>
                     <td>S/. ${item.Total}</td>
@@ -2570,16 +2615,20 @@ function buscarVenta(page = 1){
                     <td>
                         <div class="div_acciones">
                             <div>
-                                ${estadoVenta == 'pagado' || estadoVenta == 'pendiente' || estadoVenta == 'saldo' ? `
+                                ${estadoVenta == 'pagado' || estadoVenta == 'pendiente' || estadoVenta == 'vencido' ? `
                                     <button class="btn btn-primary" type="button" onclick="generarPDF(${item.dniCliente}, ${item.IdVenta})"><i class="fas fa-print"></i></button>
                                     <button class="btn btn-primary" type="button" onclick="generarTicket(${item.IdVenta})"><i class="fas fa-tag"></i></button>
                                 ` : ''}
                             </div>
                         </div>
                     </td>
-                    <td class="${estadoVenta}">${item.Estado}</td>
+                    <td class="text-center">
+                        <span class="badge ${claseEstado}">
+                            ${estadoVenta}
+                        </span>
+                    </td>
                     <td>${item.Medio_Pago}</td>
-                    <td>${item.saldo.toFixed(2)}</td>
+                    <td>${Number(item.saldo || 0).toFixed(2)}</td>
                     <td>
                         <div class="btn-group dropend">
                             <button class="btn btn-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
@@ -2587,8 +2636,10 @@ function buscarVenta(page = 1){
                             </button>
                             <ul class="dropdown-menu">
                                 ${estadoVenta === 'pagado' ? `
+                                    <li><a class="dropdown-item" href="../operaciones/venta_articulo.php?editar=${item.IdVenta}">Editar productos</a></li>
                                     <li><button class="dropdown-item" type="button" onclick="mostrarFormulario('anularVenta', ${item.IdVenta})">Anular</button></li>
-                                ` : estadoVenta === 'pendiente' || estadoVenta === 'saldo' ? `
+                                ` : estadoVenta === 'pendiente' || estadoVenta === 'vencido' ? `
+                                    <li><a class="dropdown-item" href="../operaciones/venta_articulo.php?editar=${item.IdVenta}">Editar productos</a></li>
                                     <li><button class="dropdown-item" type="button" onclick="mostrarFormulario('pagarVenta', ${item.IdVenta})">Pagar</button></li>
                                     <li><button class="dropdown-item" type="button" onclick="mostrarFormulario('anularVenta', ${item.IdVenta})">Anular</button></li>
                                 ` : `
@@ -2614,6 +2665,12 @@ function buscarVenta(page = 1){
         // Maneja errores de la consulta fetch
         console.error('Error en la consulta fetch: ', error);
     });
+}
+
+function formatearFechaLimitePago(fecha) {
+    if (!fecha) return '-';
+    const partes = String(fecha).slice(0, 10).split('-');
+    return partes.length === 3 ? partes[2] + '-' + partes[1] + '-' + partes[0] : '-';
 }
 
 function buscarVentaDia(page = 1){
@@ -2644,12 +2701,22 @@ function buscarVentaDia(page = 1){
 
             // Itera sobre los datos recibidos y agrega filas a la tabla
             data.datos.forEach(function(item) {
-                var estadoVenta = item.Estado;
+                var estadoVenta = item.Estado === 'saldo' ? 'pendiente' : item.Estado;
+                var claseEstado = '';
+
+                // Determinar el color según el estado
+                if (estadoVenta === 'pagado') {
+                    claseEstado = 'bg-success';
+                } else if (estadoVenta === 'pendiente') {
+                    claseEstado = 'bg-warning text-dark';
+                } else {
+                    claseEstado = 'bg-danger';
+                }
                 var fila = `<tr>
                     <td>${item.IdVenta}</td>
                     <td>${item.Fecha}</td>
                     <td>${item.nempl}</td>
-                    <td>${item.dniCliente}</td>
+                    <td>${formatearFechaLimitePago(item.Fecha_Limite_Pago)}</td>
                     <td>${item.ruc}</td>
                     <td>${item.Nombre}</td>
                     <td>S/. ${item.Total}</td>
@@ -2657,16 +2724,20 @@ function buscarVentaDia(page = 1){
                     <td>
                         <div class="div_acciones">
                             <div>
-                                ${estadoVenta == 'pagado' || estadoVenta == 'pendiente' || estadoVenta == 'saldo' ? `
+                                ${estadoVenta == 'pagado' || estadoVenta == 'pendiente' || estadoVenta == 'vencido' ? `
                                     <button class="btn btn-primary" type="button" onclick="generarPDF(${item.dniCliente}, ${item.IdVenta})"><i class="fas fa-print"></i></button>
                                     <button class="btn btn-primary" type="button" onclick="generarTicket(${item.IdVenta})"><i class="fas fa-tag"></i></button>
                                 ` : ''}
                             </div>
                         </div>
                     </td>
-                    <td class="${estadoVenta}">${item.Estado}</td>
+                    <td class="text-center">
+                        <span class="badge ${claseEstado}">
+                            ${estadoVenta}
+                        </span>
+                    </td>
                     <td>${item.Medio_Pago}</td>
-                    <td>${item.saldo.toFixed(2)}</td>
+                    <td>${Number(item.saldo || 0).toFixed(2)}</td>
                     ${rolUsuario == 1 ? `
                         <td>
                             <div class="btn-group dropend">
@@ -2677,6 +2748,7 @@ function buscarVentaDia(page = 1){
                                 <ul class="dropdown-menu">
 
                                     ${estadoVenta === 'pagado' ? `
+                                        <li><a class="dropdown-item" href="../operaciones/venta_articulo.php?editar=${item.IdVenta}">Editar productos</a></li>
                                         <li>
                                             <button class="dropdown-item" type="button"
                                                 onclick="mostrarFormulario('anularVentaDia', ${item.IdVenta})">
@@ -2684,8 +2756,8 @@ function buscarVentaDia(page = 1){
                                             </button>
                                         </li>
 
-                                    ` : estadoVenta === 'pendiente' || estadoVenta === 'saldo' ? `
-
+                                    ` : estadoVenta === 'pendiente' || estadoVenta === 'vencido' ? `
+                                        <li><a class="dropdown-item" href="../operaciones/venta_articulo.php?editar=${item.IdVenta}">Editar productos</a></li>
                                         <li>
                                             <button class="dropdown-item" type="button"
                                                 onclick="mostrarFormulario('pagarVentaDia', ${item.IdVenta})">
@@ -2761,12 +2833,22 @@ function buscarVentaMes(page = 1){
 
             // Itera sobre los datos recibidos y agrega filas a la tabla
             data.datos.forEach(function(item) {
-                var estadoVenta = item.Estado;
+                var estadoVenta = item.Estado === 'saldo' ? 'pendiente' : item.Estado;
+                var claseEstado = '';
+
+                // Determinar el color según el estado
+                if (estadoVenta === 'pagado') {
+                    claseEstado = 'bg-success';
+                } else if (estadoVenta === 'pendiente') {
+                    claseEstado = 'bg-warning text-dark';
+                } else {
+                    claseEstado = 'bg-danger';
+                }
                 var fila = `<tr>
                     <td>${item.IdVenta}</td>
                     <td>${item.Fecha}</td>
                     <td>${item.nempl}</td>
-                    <td>${item.dniCliente}</td>
+                    <td>${formatearFechaLimitePago(item.Fecha_Limite_Pago)}</td>
                     <td>${item.ruc}</td>
                     <td>${item.Nombre}</td>
                     <td>S/. ${item.Total}</td>
@@ -2774,16 +2856,20 @@ function buscarVentaMes(page = 1){
                     <td>
                         <div class="div_acciones">
                             <div>
-                                ${estadoVenta == 'pagado' || estadoVenta == 'pendiente' || estadoVenta == 'saldo' ? `
+                                ${estadoVenta == 'pagado' || estadoVenta == 'pendiente' || estadoVenta == 'vencido' ? `
                                     <button class="btn btn-primary" type="button" onclick="generarPDF(${item.dniCliente}, ${item.IdVenta})"><i class="fas fa-print"></i></button>
                                     <button class="btn btn-primary" type="button" onclick="generarTicket(${item.IdVenta})"><i class="fas fa-tag"></i></button>
                                 ` : ''}
                             </div>
                         </div>
                     </td>
-                    <td class="${estadoVenta}">${item.Estado}</td>
+                    <td class="text-center">
+                        <span class="badge ${claseEstado}">
+                            ${estadoVenta}
+                        </span>
+                    </td>
                     <td>${item.Medio_Pago}</td>
-                    <td>${item.saldo.toFixed(2)}</td>
+                    <td>${Number(item.saldo || 0).toFixed(2)}</td>
                     <td>
                         <div class="btn-group dropend">
                             <button class="btn btn-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
@@ -2791,8 +2877,10 @@ function buscarVentaMes(page = 1){
                             </button>
                             <ul class="dropdown-menu">
                                 ${estadoVenta === 'pagado' ? `
+                                    <li><a class="dropdown-item" href="../operaciones/venta_articulo.php?editar=${item.IdVenta}">Editar productos</a></li>
                                     <li><button class="dropdown-item" type="button" onclick="mostrarFormulario('anularVentaMes', ${item.IdVenta})">Anular</button></li>
-                                ` : estadoVenta === 'pendiente' || estadoVenta === 'saldo' ? `
+                                ` : estadoVenta === 'pendiente' || estadoVenta === 'vencido' ? `
+                                    <li><a class="dropdown-item" href="../operaciones/venta_articulo.php?editar=${item.IdVenta}">Editar productos</a></li>
                                     <li><button class="dropdown-item" type="button" onclick="mostrarFormulario('pagarVentaMes', ${item.IdVenta})">Pagar</button></li>
                                     <li><button class="dropdown-item" type="button" onclick="mostrarFormulario('anularVentaMes', ${item.IdVenta})">Anular</button></li>
                                 ` : `
@@ -3240,6 +3328,7 @@ function buscarArticulo(page = 1){
                     <td>${data.IdArticulo}</td>
                     <td>${data.codigoBarras}</td>
                     <td>${data.nombreA}</td>
+                    <td>${escaparHTML(data.marcaA || '')}</td>
                     <td>${data.nombreC ? data.nombreC : '<span class="text-muted">Sin asignar</span>'}</td>
                     <td>${data.Cantidad}${badgeStock}</td>
                     <td>${data.Stock_Alerta}</td>
@@ -3277,8 +3366,14 @@ function buscarArticulo(page = 1){
             if (document.getElementById('paginador')) {
                 document.getElementById('paginador').style.display = 'none';
             }
-            var colspan = rolUsuario == 1 ? 11 : 8;
+            var colspan = rolUsuario == 1 ? 13 : 10;
             document.querySelector('#tablaArticulos tbody').innerHTML = '<tr><td colspan="'+colspan+'">' + (data.mensaje || 'No se encontraron resultados.') + '</td></tr>';
+        }
+
+        function escaparHTML(valor) {
+            return String(valor).replace(/[&<>"']/g, function(caracter) {
+                return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[caracter];
+            });
         }
     })
     .catch(error => {
@@ -4145,6 +4240,7 @@ function guardarNuevoArticulo() {
     var categoria = parseInt((document.getElementById('categoria') || {}).value || 0, 10);
     var codigoBarras = (document.getElementById('codigoBarras') || {}).value || '';
     var nombre = (document.getElementById('nombre') || {}).value || '';
+    var marca = (document.getElementById('marca') || {}).value || '';
     var cantidad = (document.getElementById('cantidad') || {}).value || 0;
     var stockAlerta = (document.getElementById('stock_alerta') || {}).value || 5;
     var precioCompra = (document.getElementById('precio_compra') || {}).value || 0;
@@ -4183,7 +4279,7 @@ function guardarNuevoArticulo() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
             proveedor: proveedor, categoria: categoria, codigoBarras: codigoBarras,
-            nombre: nombre, cantidad: cantidad, stockAlerta: stockAlerta,
+            nombre: nombre, marca: marca, cantidad: cantidad, stockAlerta: stockAlerta,
             precioCompra: precioCompra, precioVenta: precioVenta, precioMinimo: precioMinimo,
             unidadPresentacion: unidadPresentacion, unidades: unidades, descuentos: descuentos
         })
@@ -4204,6 +4300,7 @@ function editarArticulo(){
     const idArticulo = $('#idArticuloeditar').val();
     const codigoBarras = $('#codigoBarrasEditar').val();
     const nombre = $('#nombreProductoEditar').val();
+    const marca = $('#marcaEditar').val();
     const precioCompra = $('#precioCompraEditar').val();
     const precioVenta = $('#precioVentaEditar').val();
     const precioMinimo = $('#precioMinimoEditar').val();
@@ -4240,6 +4337,7 @@ function editarArticulo(){
             idArticulo: idArticulo,
             codigoBarras: codigoBarras,
             nombre: nombre,
+            marca: marca,
             precioCompra: precioCompra,
             precioVenta: precioVenta,
             precioMinimo: precioMinimo,
@@ -5609,4 +5707,3 @@ function guardarCotizacion() {
         }
     });
 }
-

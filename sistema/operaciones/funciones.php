@@ -1,12 +1,12 @@
 <?php
 
-    function procesarVenta($conexionDB,$efectivo,$tarjeta,$totalGanancias,$vuelto,$metodoVuelto,$estadoVenta,$totalVenta,$fechaVenta,$dniCliente,$metodoPago){
+    function procesarVenta($conexionDB,$efectivo,$tarjeta,$totalGanancias,$vuelto,$metodoVuelto,$estadoVenta,$totalVenta,$fechaVenta,$fechaLimitePago,$dniCliente,$metodoPago,$datosCliente){
         $codVendedor = isset($_SESSION['idUser']) ? $_SESSION['idUser'] : null;
         $lastInserIdCaja = registrarEnCaja($conexionDB,$efectivo,$tarjeta,$totalGanancias,$vuelto,$metodoVuelto,$estadoVenta,$totalVenta);
-        $lastInsertIdVenta = registrarVenta($conexionDB,$fechaVenta,$lastInserIdCaja,$dniCliente,$metodoPago,$efectivo,$tarjeta,$totalVenta,$totalGanancias,$estadoVenta,$vuelto,$codVendedor);
+        $lastInsertIdVenta = registrarVenta($conexionDB,$fechaVenta,$lastInserIdCaja,$dniCliente,$metodoPago,$efectivo,$tarjeta,$totalVenta,$totalGanancias,$estadoVenta,$vuelto,$fechaLimitePago,$codVendedor);
         registrarDetalleVenta($conexionDB,$lastInsertIdVenta);
         registrarDetalleFactura($conexionDB,$lastInsertIdVenta,$metodoPago);
-        registrarCliente($conexionDB,$dniCliente,$lastInsertIdVenta,$estadoVenta);
+        registrarCliente($conexionDB,$dniCliente,$lastInsertIdVenta,$estadoVenta,$datosCliente);
         limpiarDatosTemporales($conexionDB);
         $queryVenta = $conexionDB->prepare("
             SELECT IdVenta, dniCliente, Estado
@@ -28,35 +28,28 @@
 
     function registrarEnCaja($conexionDB,$efectivo,$tarjeta,$totalGanancias,$vuelto,$metodoVuelto,$estadoVenta,$totalVenta){
         include "../includes/total_caja.php";
-        if($estadoVenta === 'pendiente'){
-            $efectivo = 0;
-            $tarjeta = 0;
-            $vuelto = 0;
-            $totalIngeso = 0;
-            $totalGanancias = 0;
-        }
-        $saldo = 0;
-        if($estadoVenta === 'saldo'){
-            $saldo = $totalVenta - ($efectivo + $tarjeta);
+        $saldo = round(max(0, $totalVenta - ($efectivo + $tarjeta - $vuelto)), 2);
+        $estadoVenta = $saldo <= 0.009 ? 'pagado' : 'pendiente';
+        $totalIngreso = $efectivo + $tarjeta - $vuelto;
+        if($estadoVenta !== 'pagado'){
             $totalGanancias = 0;
         }
         $totalEfectivoDia += $efectivo;
         $totalTarjetaDia += $tarjeta;
         $totalEfectivo += $efectivo;
         $totalTarjeta += $tarjeta;
-        $totalIngreso = $efectivo + $tarjeta - $vuelto - $saldo;
         $totalCajaDia += $totalIngreso;
         $totalCaja += $totalIngreso;
         $utilidadDia += $totalGanancias;
         $utilidadTotal += $totalGanancias;
         
         if($metodoVuelto === 'efectivo'){
-            $totalEfectivo = $totalEfectivo - $vuelto - $saldo;
-            $totalEfectivoDia = $totalEfectivoDia - $vuelto - $saldo;
+            $totalEfectivo -= $vuelto;
+            $totalEfectivoDia -= $vuelto;
         }
         if($metodoVuelto === 'tarjeta'){
-            $totalTarjeta = $totalTarjeta - $vuelto - $saldo;
-            $totalTarjetaDia = $totalTarjetaDia - $vuelto - $saldo;
+            $totalTarjeta -= $vuelto;
+            $totalTarjetaDia -= $vuelto;
         }
         $idEmpleado = $_SESSION['idUser'];
 
@@ -77,22 +70,17 @@
         }
     }
 
-    function registrarVenta($conexionDB,$fechaVenta,$lastInserIdCaja,$dniCliente,$metodoPago,$efectivo,$tarjeta,$totalVenta,$totalGanancias,$estadoVenta,$vuelto,$codVendedor = null){
-        if($estadoVenta === 'pagado'){
-            $saldo = 0;
-        }
-        if($estadoVenta === 'pendiente'){
-            $saldo = $totalVenta;
-        }
-        if($estadoVenta === "saldo"){
-            $saldo = $totalVenta - $efectivo - $tarjeta;
-        }
+    function registrarVenta($conexionDB,$fechaVenta,$lastInserIdCaja,$dniCliente,$metodoPago,$efectivo,$tarjeta,$totalVenta,$totalGanancias,$estadoVenta,$vuelto,$fechaLimitePago,$codVendedor = null){
+        $pagado = max(0, $efectivo + $tarjeta - $vuelto);
+        $saldo = round(max(0, $totalVenta - $pagado), 2);
+        $estadoVenta = $saldo <= 0.009 ? 'pagado' : 'pendiente';
         $query_insert = $conexionDB->prepare("
-            INSERT INTO ventas(Fecha, Cod_Caja, dniCliente, Medio_Pago, efectivo, tarjeta, Total, utilidad, Estado, saldo, vuelto, Cod_Vendedor)
-            VALUES(?,?,?,?,?,?,?,?,?,?,?,?)
+            INSERT INTO ventas(Fecha, Cod_Caja, dniCliente, Medio_Pago, efectivo, tarjeta, Total, utilidad, Estado, saldo, vuelto, Fecha_Limite_Pago, Cod_Vendedor)
+            VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)
         ");
         if ($query_insert) {
-            $query_insert->bind_param("sissddddsddi", $fechaVenta, $lastInserIdCaja, $dniCliente, $metodoPago, $efectivo, $tarjeta, $totalVenta, $totalGanancias, $estadoVenta, $saldo, $vuelto, $codVendedor);
+            $fechaLimiteDb = $fechaLimitePago !== '' ? $fechaLimitePago : null;
+            $query_insert->bind_param("sissddddsddsi", $fechaVenta, $lastInserIdCaja, $dniCliente, $metodoPago, $efectivo, $tarjeta, $totalVenta, $totalGanancias, $estadoVenta, $saldo, $vuelto, $fechaLimiteDb, $codVendedor);
             if ($query_insert->execute()) {
                 $lastInsertIdVenta = $conexionDB->insert_id;
                 return $lastInsertIdVenta;
@@ -142,23 +130,7 @@
         }
     }
 
-    function registrarCliente($conexionDB,$dniCliente,$idVenta,$estadoVenta){
-        $queryClienteTemp = $conexionDB->prepare("
-            SELECT *
-            FROM cliente_temp
-        ");
-        if($queryClienteTemp){
-            if($queryClienteTemp->execute()){
-                $resultClienteTemp = $queryClienteTemp->get_result();
-                $dataClienteTemp = $resultClienteTemp->fetch_assoc();
-                $nombreCliente = $dataClienteTemp['nombre'];
-                $rucCliente = $dataClienteTemp['ruc'];
-                $telefonoCliente = $dataClienteTemp['telefono'];
-                $direccionCliente = $dataClienteTemp['direccion'];
-                $fechaRegistroCliente = $dataClienteTemp['fechaRegistro']; 
-            }
-        }
-        
+    function registrarCliente($conexionDB,$dniCliente,$idVenta,$estadoVenta,$datosCliente){
         $queryVenta = $conexionDB->prepare("
             SELECT Total, utilidad, efectivo, tarjeta
             FROM ventas
@@ -176,22 +148,10 @@
             }
         }
 
-        if($estadoVenta === 'pendiente' || $estadoVenta === 'saldo'){
+        if($estadoVenta !== 'pagado'){
             $totalVenta = 0;
             $gananciaVenta = 0;
         }
-        
-        // if($estadoVenta === 'saldo'){
-        //     $totalIngreso = $efectivo + $tarjeta;
-        //     $capital = $totalVenta - $gananciaVenta;
-        //     $totalVenta = $totalIngreso;
-        //     if($totalIngreso > $capital){
-        //         $gananciaParcial = $totalIngreso - $capital;
-        //         $gananciaVenta = $gananciaParcial;
-        //     }else{
-        //         $gananciaVenta = 0;
-        //     }
-        // }
 
         $query = $conexionDB->prepare("
             SELECT *
@@ -199,7 +159,7 @@
             WHERE Dni = ?
         ");
         if($query){
-            $query->bind_param("i",$dniCliente);
+            $query->bind_param("s",$dniCliente);
             if($query->execute()){
                 $resultCliente = $query->get_result();
                 $row = $resultCliente->num_rows;
@@ -229,8 +189,10 @@
                     if($query_update){
                         $query_update->bind_param("iddi",$cantidadCompras,$montoCompras,$gananciaGenerada,$dniCliente);
                         if($query_update->execute()){
+                            $query_update->close();
                             return true;
                         }else {
+                            $query_update->close();
                             return false;
                         }
                     }
@@ -243,16 +205,20 @@
                         $cantidadCompras = 1;
                         $montoCompras = $totalVenta;
                         $gananciaGenerada = $gananciaVenta;
-                        $query_insert->bind_param("sisissddd",$nombreCliente,$dniCliente,$rucCliente,$telefonoCliente,$direccionCliente,$fechaRegistroCliente,$cantidadCompras,$montoCompras,$gananciaGenerada);
-                        if($query_insert->execute()){
-                            return true;
-                        }else{
-                            return false;
-                        }
+                        $nombreCliente = $datosCliente['nombre'];
+                        $rucCliente = $datosCliente['ruc'];
+                        $telefonoCliente = $datosCliente['telefono'];
+                        $direccionCliente = $datosCliente['direccion'];
+                        $fechaRegistroCliente = $datosCliente['fechaRegistro'];
+                        $query_insert->bind_param("ssssssddd",$nombreCliente,$dniCliente,$rucCliente,$telefonoCliente,$direccionCliente,$fechaRegistroCliente,$cantidadCompras,$montoCompras,$gananciaGenerada);
+                        $resultado = $query_insert->execute();
+                        $query_insert->close();
+                        return $resultado;
                     }
                 }
             }
         }
+        return false;
     }
 
     function actualizarStock($conexionDB){
@@ -298,25 +264,18 @@
     }
 
     function limpiarDatosTemporales($conexionDB){
-        $query_delete_clienteTemp = $conexionDB->prepare("
-            DELETE 
-            FROM cliente_temp
+        $query_delete_productosTemp = $conexionDB->prepare("
+            DELETE
+            FROM detalle_temp
         ");
-        if($query_delete_clienteTemp){
-            if($query_delete_clienteTemp->execute()){
-                $query_delete_productosTemp = $conexionDB->prepare("
-                    DELETE
-                    FROM detalle_temp
-                ");
-                if($query_delete_productosTemp){
-                    if($query_delete_productosTemp->execute()){
-                        return true;
-                    }else{
-                        return false;
-                    }
-                }
+        if ($query_delete_productosTemp) {
+            if ($query_delete_productosTemp->execute()) {
+                return true;
+            } else {
+                return false;
             }
         }
+        return false;
     }
        
 ?>

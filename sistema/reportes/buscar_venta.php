@@ -28,7 +28,8 @@ $consulta = "
         v.dniCliente,
         cl.Nombre,
         v.Total,
-        v.Estado,
+        CASE WHEN v.Estado IN ('pendiente', 'saldo') AND v.saldo > 0 AND v.Fecha_Limite_Pago < CURDATE() THEN 'vencido' WHEN v.Estado = 'saldo' THEN 'pendiente' ELSE v.Estado END AS Estado,
+        v.Fecha_Limite_Pago,
         v.Medio_Pago,
         v.saldo,
         c.Cod_Empleado AS empl,
@@ -81,9 +82,15 @@ if (!empty($medioPago)) {
 }
 
 if (!empty($estado)) {
-    $consulta .= " AND v.Estado = ?";
-    $tipos .= "s";
-    $params[] = $estado;
+    if ($estado === 'pendiente') {
+        $consulta .= " AND v.Estado IN ('pendiente', 'saldo') AND (v.saldo <= 0 OR v.Fecha_Limite_Pago IS NULL OR v.Fecha_Limite_Pago >= CURDATE())";
+    } elseif ($estado === 'vencido') {
+        $consulta .= " AND v.Estado IN ('pendiente', 'saldo') AND v.saldo > 0 AND v.Fecha_Limite_Pago < CURDATE()";
+    } else {
+        $consulta .= " AND v.Estado = ?";
+        $tipos .= "s";
+        $params[] = $estado;
+    }
 }
 if($periodo === 'year'){
     if (!empty($year)) {
@@ -185,9 +192,15 @@ if ($query->execute()) {
         }
 
         if (!empty($estado)) {
-            $count_query .= " AND v.Estado = ?";
-            $count_tipos .= "s";
-            $count_params[] = $estado;
+            if ($estado === 'pendiente') {
+                $count_query .= " AND v.Estado IN ('pendiente', 'saldo') AND (v.saldo <= 0 OR v.Fecha_Limite_Pago IS NULL OR v.Fecha_Limite_Pago >= CURDATE())";
+            } elseif ($estado === 'vencido') {
+                $count_query .= " AND v.Estado IN ('pendiente', 'saldo') AND v.saldo > 0 AND v.Fecha_Limite_Pago < CURDATE()";
+            } else {
+                $count_query .= " AND v.Estado = ?";
+                $count_tipos .= "s";
+                $count_params[] = $estado;
+            }
         }
         
         if($periodo === 'year'){

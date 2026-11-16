@@ -12,7 +12,7 @@
     $results_per_page = 10;
     $current_page = isset($_GET['page']) ? intval($_GET['page']) : 1;
     $consulta = "
-        SELECT a.IdArticulo, a.codigoBarras, a.Nombre as nombreA, a.Cantidad, a.Stock_Alerta, a.Precio_Compra, a.Precio_Unitario,
+        SELECT a.IdArticulo, a.codigoBarras, a.Nombre as nombreA, a.Marca as marcaA, a.Cantidad, a.Stock_Alerta, a.Precio_Compra, a.Precio_Unitario,
                a.Precio_Minimo, a.Unidad_Presentacion, p.Nombre as nombreP, c.Nombre as nombreC
         FROM articulos a
         INNER JOIN proveedores p ON a.Cod_Proveedor = p.IdProveedor
@@ -117,6 +117,7 @@
                         <th>Id</th>
                         <th>Código</th>
                         <th>Nombre</th>
+                        <th>Marca</th>
                         <th>Categoría</th>
                         <th>Cantidad</th>
                         <th>Stock alerta</th>
@@ -149,6 +150,7 @@
                         <td><?php echo $data["IdArticulo"]; ?></td>
                         <td><?php echo $data["codigoBarras"]; ?></td>
                         <td><?php echo $data["nombreA"]; ?></td>
+                        <td><?php echo htmlspecialchars($data["marcaA"] ?? '', ENT_QUOTES, 'UTF-8'); ?></td>
                         <td><?php echo $data["nombreC"] ? $data["nombreC"] : '<span class="text-muted">Sin asignar</span>'; ?></td>
                         <td><?php echo $data["Cantidad"], $alerta_badge; ?></td>
                         <td><?php echo $data["Stock_Alerta"]; ?></td>
@@ -279,6 +281,10 @@
                         <div class="mb-3">
                             <label for="nombreProductoEditar">Nombre del artículo</label>
                             <input type="text" name="nombreProductoEditar" id="nombreProductoEditar">
+                        </div>
+                        <div class="mb-3">
+                            <label for="marcaEditar">Marca (opcional)</label>
+                            <input type="text" name="marcaEditar" id="marcaEditar" maxlength="100">
                         </div>
                         <div class="mb-3">
                             <label for="precioCompraEditar">Precio compra</label>

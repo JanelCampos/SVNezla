@@ -11,6 +11,12 @@
 
     $input = json_decode(file_get_contents('php://input'), true);
     $codEmpleado = $_SESSION['idUser'];
+    $idCotizacionEditar = isset($input['IdCotizacion']) ? intval($input['IdCotizacion']) : 0;
+
+    if ($idCotizacionEditar > 0 && !$conexionDB->begin_transaction()) {
+        echo json_encode(['resultado' => false, 'mensaje' => 'No se pudo iniciar la edición']);
+        exit;
+    }
 
     $dniCliente = isset($input['dniCliente']) ? trim($input['dniCliente']) : '';
     $rucCliente = isset($input['rucCliente']) ? trim($input['rucCliente']) : '';
@@ -109,7 +115,7 @@
         $queryCheckTemp->close();
     }
 
-    if ($tablaTempExiste) {
+    if ($tablaTempExiste && $idCotizacionEditar <= 0) {
         $sqlTemp = "SELECT * FROM detalle_cotizacion_temp WHERE Cod_Empleado = ?";
         $queryTemp = $conexionDB->prepare($sqlTemp);
         if ($queryTemp) {
@@ -139,21 +145,70 @@
     foreach ($detalle as $item) {
         $precioConDto = floatval(isset($item['PrecioConDescuento']) && $item['PrecioConDescuento'] > 0 ? $item['PrecioConDescuento'] : (isset($item['precio_venta']) ? $item['precio_venta'] : 0));
         $cantidad = floatval(isset($item['cantidad']) ? $item['cantidad'] : (isset($item['Cantidad']) ? $item['Cantidad'] : 0));
+        $codArticulo = intval(isset($item['codArticulo']) ? $item['codArticulo'] : (isset($item['Cod_Articulo']) ? $item['Cod_Articulo'] : (isset($item['IdArticulo']) ? $item['IdArticulo'] : 0)));
+        $factorAplicado = floatval(isset($item['FactorAplicado']) ? $item['FactorAplicado'] : 1);
+        $porcentajeDto = floatval(isset($item['PorcentajeDescuento']) ? $item['PorcentajeDescuento'] : 0);
+        if ($codArticulo <= 0 || $cantidad <= 0 || $precioConDto <= 0 || $factorAplicado <= 0 || $porcentajeDto < 0 || $porcentajeDto > 100) {
+            if ($idCotizacionEditar > 0) $conexionDB->rollback();
+            echo json_encode(['resultado' => false, 'mensaje' => 'El detalle contiene productos, cantidades o precios inválidos']);
+            exit;
+        }
         $subTotal += $precioConDto * $cantidad;
     }
     $total = $subTotal;
 
-    $idCotizacion = null;
-    $estado = 'vigente';
-    $fechaActual = date('Y-m-d H:i:s');
-    $sqlInsertCot = "INSERT INTO cotizaciones (Fecha, Cod_Cliente, Cod_Empleado, SubTotal, Total, Estado, VigenciaHasta, Observaciones) VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
-    $queryInsertCot = $conexionDB->prepare($sqlInsertCot);
-    if ($queryInsertCot) {
-        $queryInsertCot->bind_param("siidddss", $fechaActual, $idCliente, $codEmpleado, $subTotal, $total, $estado, $fechaVigencia, $observaciones);
-        if ($queryInsertCot->execute()) {
-            $idCotizacion = $queryInsertCot->insert_id;
+    $idCotizacion = $idCotizacionEditar;
+    $estado = $fechaVigencia >= date('Y-m-d') ? 'vigente' : 'vencida';
+    if ($idCotizacionEditar > 0) {
+        $queryEstado = $conexionDB->prepare("SELECT Estado FROM cotizaciones WHERE IdCotizacion = ? FOR UPDATE");
+        if (!$queryEstado) {
+            $conexionDB->rollback();
+            echo json_encode(['resultado' => false, 'mensaje' => 'No se pudo validar la cotización']);
+            exit;
         }
-        $queryInsertCot->close();
+        $queryEstado->bind_param("i", $idCotizacionEditar);
+        $queryEstado->execute();
+        $estadoActual = $queryEstado->get_result()->fetch_assoc();
+        $queryEstado->close();
+        if (!$estadoActual || in_array($estadoActual['Estado'], ['aprobada', 'anulada'], true)) {
+            $conexionDB->rollback();
+            echo json_encode(['resultado' => false, 'mensaje' => 'Solo se pueden editar cotizaciones no aprobadas ni anuladas']);
+            exit;
+        }
+        $queryUpdateCot = $conexionDB->prepare("UPDATE cotizaciones SET Cod_Cliente = ?, SubTotal = ?, Total = ?, Estado = ?, VigenciaHasta = ?, Observaciones = ? WHERE IdCotizacion = ?");
+        if (!$queryUpdateCot) {
+            $conexionDB->rollback();
+            echo json_encode(['resultado' => false, 'mensaje' => 'No se pudo preparar la actualización']);
+            exit;
+        }
+        $queryUpdateCot->bind_param("iddsssi", $idCliente, $subTotal, $total, $estado, $fechaVigencia, $observaciones, $idCotizacionEditar);
+        $actualizada = $queryUpdateCot->execute();
+        $queryUpdateCot->close();
+        if (!$actualizada) {
+            $conexionDB->rollback();
+            echo json_encode(['resultado' => false, 'mensaje' => 'No se pudo actualizar la cotización']);
+            exit;
+        }
+        $queryDeleteDetalle = $conexionDB->prepare("DELETE FROM detalle_cotizacion WHERE Cod_Cotizacion = ?");
+        $queryDeleteDetalle->bind_param("i", $idCotizacionEditar);
+        if (!$queryDeleteDetalle->execute()) {
+            $queryDeleteDetalle->close();
+            $conexionDB->rollback();
+            echo json_encode(['resultado' => false, 'mensaje' => 'No se pudo reemplazar el detalle']);
+            exit;
+        }
+        $queryDeleteDetalle->close();
+    } else {
+        $fechaActual = date('Y-m-d H:i:s');
+        $sqlInsertCot = "INSERT INTO cotizaciones (Fecha, Cod_Cliente, Cod_Empleado, SubTotal, Total, Estado, VigenciaHasta, Observaciones) VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
+        $queryInsertCot = $conexionDB->prepare($sqlInsertCot);
+        if ($queryInsertCot) {
+            $queryInsertCot->bind_param("siiddsss", $fechaActual, $idCliente, $codEmpleado, $subTotal, $total, $estado, $fechaVigencia, $observaciones);
+            if ($queryInsertCot->execute()) {
+                $idCotizacion = $queryInsertCot->insert_id;
+            }
+            $queryInsertCot->close();
+        }
     }
 
     if ($idCotizacion === null) {
@@ -163,6 +218,12 @@
 
     $sqlInsertDet = "INSERT INTO detalle_cotizacion (Cod_Cotizacion, Cod_Articulo, NombreArticulo, Cantidad, PrecioUnitario, PorcentajeDescuento, PrecioConDescuento, SubTotal, Unidad, FactorAplicado) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
     $queryInsertDet = $conexionDB->prepare($sqlInsertDet);
+    if (!$queryInsertDet) {
+        if ($idCotizacionEditar > 0) $conexionDB->rollback();
+        else $conexionDB->query("DELETE FROM cotizaciones WHERE IdCotizacion = " . intval($idCotizacion));
+        echo json_encode(['resultado' => false, 'mensaje' => 'No se pudo preparar el detalle de la cotización']);
+        exit;
+    }
     if ($queryInsertDet) {
         foreach ($detalle as $item) {
             $codArticulo = intval(isset($item['codArticulo']) ? $item['codArticulo'] : (isset($item['Cod_Articulo']) ? $item['Cod_Articulo'] : (isset($item['IdArticulo']) ? $item['IdArticulo'] : 0)));
@@ -176,12 +237,24 @@
             $factorAplicado = floatval(isset($item['FactorAplicado']) ? $item['FactorAplicado'] : 1);
 
             $queryInsertDet->bind_param("iisdddddsd", $idCotizacion, $codArticulo, $nombreArt, $cantidad, $precioUnitario, $porcentajeDto, $precioConDto, $subTotalDet, $unidad, $factorAplicado);
-            $queryInsertDet->execute();
+            if (!$queryInsertDet->execute()) {
+                $queryInsertDet->close();
+                if ($idCotizacionEditar > 0) $conexionDB->rollback();
+                else $conexionDB->query("DELETE FROM cotizaciones WHERE IdCotizacion = " . intval($idCotizacion));
+                echo json_encode(['resultado' => false, 'mensaje' => 'No se pudo guardar el detalle de la cotización']);
+                exit;
+            }
         }
         $queryInsertDet->close();
     }
 
-    if ($tablaTempExiste) {
+    if ($idCotizacionEditar > 0 && !$conexionDB->commit()) {
+        $conexionDB->rollback();
+        echo json_encode(['resultado' => false, 'mensaje' => 'No se pudieron confirmar los cambios']);
+        exit;
+    }
+
+    if ($tablaTempExiste && $idCotizacionEditar <= 0) {
         $sqlLimpiarTemp = "DELETE FROM detalle_cotizacion_temp WHERE Cod_Empleado = ?";
         $queryLimpiarTemp = $conexionDB->prepare($sqlLimpiarTemp);
         if ($queryLimpiarTemp) {
@@ -194,6 +267,6 @@
     echo json_encode([
         'resultado' => true,
         'idCotizacion' => $idCotizacion,
-        'mensaje' => 'Cotización guardada'
+        'mensaje' => $idCotizacionEditar > 0 ? 'Cotización actualizada' : 'Cotización guardada'
     ]);
 ?>

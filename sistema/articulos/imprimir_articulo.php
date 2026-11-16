@@ -40,7 +40,7 @@ if (!empty($stock)) {
 }
 
 $sql = "
-    SELECT a.IdArticulo, a.codigoBarras, a.Nombre, a.Cantidad, a.Stock_Alerta, a.Precio_Compra, a.Precio_Unitario,
+    SELECT a.IdArticulo, a.codigoBarras, a.Nombre, a.Marca, a.Cantidad, a.Stock_Alerta, a.Precio_Compra, a.Precio_Unitario,
            a.Precio_Minimo, a.Unidad_Presentacion, p.Nombre as nombreProveedor, c.Nombre as nombreCategoria
     FROM articulos a
     INNER JOIN proveedores p ON p.IdProveedor = a.Cod_Proveedor
@@ -77,6 +77,7 @@ if ($nExcel) {
             <th>Codigo</th>
             <th>Codigo Barras</th>
             <th>Nombre</th>
+            <th>Marca</th>
             <th>Categoria</th>
             <th>Cantidad</th>
             <th>Stock Alerta</th>
@@ -91,6 +92,7 @@ if ($nExcel) {
             <td>' . $f['IdArticulo'] . '</td>
             <td>' . $f['codigoBarras'] . '</td>
             <td>' . $f['Nombre'] . '</td>
+            <td>' . $f['Marca'] . '</td>
             <td>' . ($f['nombreCategoria'] ?: 'Sin asignar') . '</td>
             <td>' . $f['Cantidad'] . '</td>
             <td>' . $f['Stock_Alerta'] . '</td>
@@ -114,30 +116,32 @@ $pdf->SetFont('Arial','',8);
 $pdf->Cell(30,6,'Fecha de generacion: '.date('d/m/Y h:i A'),0,1,'L');
 $pdf->Ln(6);
 $pdf->SetFont('Arial','B',8);
-$pdf->Cell(15,7,'Codigo',1,0,'C');
-$pdf->Cell(25,7,'Cod. Barras',1,0,'C');
-$pdf->Cell(60,7,'Nombre',1,0,'C');
-$pdf->Cell(30,7,'Categoria',1,0,'C');
-$pdf->Cell(15,7,'Cant.',1,0,'C');
-$pdf->Cell(15,7,'Alerta',1,0,'C');
-$pdf->Cell(18,7,'Unidad',1,0,'C');
-$pdf->Cell(20,7,'P. Compra',1,0,'C');
-$pdf->Cell(20,7,'P. Venta',1,0,'C');
-$pdf->Cell(20,7,'P. Minimo',1,0,'C');
-$pdf->Cell(40,7,'Proveedor',1,1,'C');
+$pdf->Cell(12,7,'Codigo',1,0,'C');
+$pdf->Cell(20,7,'Cod. Barras',1,0,'C');
+$pdf->Cell(48,7,'Nombre',1,0,'C');
+$pdf->Cell(20,7,'Marca',1,0,'C');
+$pdf->Cell(25,7,'Categoria',1,0,'C');
+$pdf->Cell(12,7,'Cant.',1,0,'C');
+$pdf->Cell(12,7,'Alerta',1,0,'C');
+$pdf->Cell(15,7,'Unidad',1,0,'C');
+$pdf->Cell(18,7,'P. Compra',1,0,'C');
+$pdf->Cell(18,7,'P. Venta',1,0,'C');
+$pdf->Cell(18,7,'P. Minimo',1,0,'C');
+$pdf->Cell(32,7,'Proveedor',1,1,'C');
 $pdf->SetFont('Arial','',7);
 foreach ($filas as $f) {
-    $pdf->Cell(15,6,$f['IdArticulo'],1,0,'C');
-    $pdf->Cell(25,6,iconv('UTF-8','ISO-8859-1',$f['codigoBarras']),1,0,'C');
-    $pdf->Cell(60,6,iconv('UTF-8','ISO-8859-1',$f['Nombre']),1,0,'L');
-    $pdf->Cell(30,6,iconv('UTF-8','ISO-8859-1',$f['nombreCategoria'] ?: 'Sin asignar'),1,0,'L');
-    $pdf->Cell(15,6,$f['Cantidad'],1,0,'C');
-    $pdf->Cell(15,6,$f['Stock_Alerta'],1,0,'C');
-    $pdf->Cell(18,6,iconv('UTF-8','ISO-8859-1',$f['Unidad_Presentacion']),1,0,'C');
-    $pdf->Cell(20,6,number_format($f['Precio_Compra'],2),1,0,'R');
-    $pdf->Cell(20,6,number_format($f['Precio_Unitario'],2),1,0,'R');
-    $pdf->Cell(20,6,number_format($f['Precio_Minimo'],2),1,0,'R');
-    $pdf->Cell(40,6,iconv('UTF-8','ISO-8859-1',$f['nombreProveedor']),1,1,'L');
+    $pdf->Cell(12,6,$f['IdArticulo'],1,0,'C');
+    $pdf->Cell(20,6,iconv('UTF-8','ISO-8859-1',$f['codigoBarras']),1,0,'C');
+    $pdf->Cell(48,6,iconv('UTF-8','ISO-8859-1',$f['Nombre']),1,0,'L');
+    $pdf->Cell(20,6,iconv('UTF-8','ISO-8859-1',$f['Marca'] ?? ''),1,0,'L');
+    $pdf->Cell(25,6,iconv('UTF-8','ISO-8859-1',$f['nombreCategoria'] ?: 'Sin asignar'),1,0,'L');
+    $pdf->Cell(12,6,$f['Cantidad'],1,0,'C');
+    $pdf->Cell(12,6,$f['Stock_Alerta'],1,0,'C');
+    $pdf->Cell(15,6,iconv('UTF-8','ISO-8859-1',$f['Unidad_Presentacion']),1,0,'C');
+    $pdf->Cell(18,6,number_format($f['Precio_Compra'],2),1,0,'R');
+    $pdf->Cell(18,6,number_format($f['Precio_Unitario'],2),1,0,'R');
+    $pdf->Cell(18,6,number_format($f['Precio_Minimo'],2),1,0,'R');
+    $pdf->Cell(32,6,iconv('UTF-8','ISO-8859-1',$f['nombreProveedor']),1,1,'L');
 }
 $pdf->Ln(4);
 $pdf->SetFont('Arial','B',8);

@@ -9,6 +9,8 @@
     $idArticulo = isset($input['idArticulo']) ? intval($input['idArticulo']) : 0;
     $codigoBarras = isset($input['codigoBarras']) ? trim($input['codigoBarras']) : '';
     $nombreProducto = isset($input['nombre']) ? trim($input['nombre']) : '';
+    $marca = isset($input['marca']) ? trim($input['marca']) : '';
+    $marca = $marca === '' ? null : $marca;
     $precioCompra = isset($input['precioCompra']) ? $input['precioCompra'] : '';
     $precioVenta = isset($input['precioVenta']) ? $input['precioVenta'] : '';
     $precioMinimo = isset($input['precioMinimo']) ? $input['precioMinimo'] : null;
@@ -29,7 +31,7 @@
         $precioMinimo = 0;
     }
 
-    function editarArticulo($conexionDB,$idArticulo, $codigoBarras, $nombreProducto, $precioCompra, $precioVenta, $precioMinimo, $stockAlerta, $nuevaUnidad, $unidadOtro, $nuevoProveedor, $nuevaCategoria, $unidades, $descuentos){
+    function editarArticulo($conexionDB,$idArticulo, $codigoBarras, $nombreProducto, $marca, $precioCompra, $precioVenta, $precioMinimo, $stockAlerta, $nuevaUnidad, $unidadOtro, $nuevoProveedor, $nuevaCategoria, $unidades, $descuentos){
 
         $query = $conexionDB->prepare("
             SELECT Cod_Categoria, Cod_Proveedor, Cantidad, Unidad_Presentacion
@@ -66,10 +68,10 @@
 
         $query_update_articulo = $conexionDB->prepare("
             UPDATE articulos
-            SET codigoBarras = ?, Nombre = ?, Cantidad = ?, Stock_Alerta = ?, Precio_Compra = ?, Precio_Unitario = ?, Precio_Minimo = ?, Unidad_Presentacion = ?, Cod_Proveedor = ?, Cod_Categoria = ?
+            SET codigoBarras = ?, Nombre = ?, Marca = ?, Cantidad = ?, Stock_Alerta = ?, Precio_Compra = ?, Precio_Unitario = ?, Precio_Minimo = ?, Unidad_Presentacion = ?, Cod_Proveedor = ?, Cod_Categoria = ?
             WHERE IdArticulo = ?
         ");
-        $query_update_articulo->bind_param("ssiidddsiii",$codigoBarras,$nombreProducto,$cantidad,$stockAlerta,$precioCompra,$precioVenta,$precioMinimo,$nuevaUnidad,$idProveedor,$idCategoria,$idArticulo);
+        $query_update_articulo->bind_param("sssiidddsiii",$codigoBarras,$nombreProducto,$marca,$cantidad,$stockAlerta,$precioCompra,$precioVenta,$precioMinimo,$nuevaUnidad,$idProveedor,$idCategoria,$idArticulo);
 
         if(!$query_update_articulo->execute()){
             echo json_encode(['resultado' => false, 'mensaje' => 'No se pudo actualizar el artículo: ' . $conexionDB->error]);
@@ -134,7 +136,7 @@
     }
 
     if(empty($codigoBarras)){
-       editarArticulo($conexionDB, $idArticulo, $codigoBarras, $nombreProducto, $precioCompra, $precioVenta, $precioMinimo, $stockAlerta, $nuevaUnidad,$unidadOtro,$nuevoProveedor, $nuevaCategoria, $unidades, $descuentos);
+       editarArticulo($conexionDB, $idArticulo, $codigoBarras, $nombreProducto, $marca, $precioCompra, $precioVenta, $precioMinimo, $stockAlerta, $nuevaUnidad,$unidadOtro,$nuevoProveedor, $nuevaCategoria, $unidades, $descuentos);
     }else{
         $query_codigo = $conexionDB->prepare("SELECT * FROM articulos WHERE codigoBarras = ? AND IdArticulo <> ?");
         $query_codigo->bind_param("si",$codigoBarras,$idArticulo);
@@ -143,7 +145,7 @@
         if($result_codigo->num_rows > 0){
             echo json_encode(['resultado' => false, 'mensaje' => 'El código de barras ya existe']);
         }else {
-            editarArticulo($conexionDB, $idArticulo, $codigoBarras, $nombreProducto, $precioCompra, $precioVenta, $precioMinimo, $stockAlerta, $nuevaUnidad,$unidadOtro,$nuevoProveedor, $nuevaCategoria, $unidades, $descuentos);
+            editarArticulo($conexionDB, $idArticulo, $codigoBarras, $nombreProducto, $marca, $precioCompra, $precioVenta, $precioMinimo, $stockAlerta, $nuevaUnidad,$unidadOtro,$nuevoProveedor, $nuevaCategoria, $unidades, $descuentos);
         }
         $query_codigo->close();
     }

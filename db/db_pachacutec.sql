@@ -31,6 +31,7 @@ CREATE TABLE `articulos` (
   `IdArticulo` int(11) NOT NULL,
   `codigoBarras` varchar(20) DEFAULT NULL,
   `Nombre` varchar(50) NOT NULL,
+  `Marca` varchar(100) DEFAULT NULL,
   `Cantidad` int(11) NOT NULL,
   `Precio_Compra` decimal(8,2) NOT NULL,
   `Precio_Unitario` decimal(8,2) NOT NULL,
@@ -348,7 +349,8 @@ CREATE TABLE `ventas` (
   `utilidad` decimal(8,2) NOT NULL,
   `Estado` varchar(11) NOT NULL,
   `saldo` double DEFAULT NULL,
-  `vuelto` double DEFAULT NULL
+  `vuelto` double DEFAULT NULL,
+  `Fecha_Limite_Pago` date DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------

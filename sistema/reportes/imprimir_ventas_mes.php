@@ -8,7 +8,7 @@
     $nombreProducto = isset($_POST['nombreProducto']) ? '%'. $conexionDB->real_escape_string($_POST['nombreProducto']) . '%' : '';
 
     $consulta = "
-        SELECT v.IdVenta, v.Fecha, v.Cod_Caja, v.dniCliente, cl.Nombre, v.Total, v.Estado, v.Medio_Pago, 
+        SELECT v.IdVenta, v.Fecha, v.Cod_Caja, v.dniCliente, cl.Nombre, v.Total, CASE WHEN v.Estado IN ('pendiente', 'saldo') AND v.saldo > 0 AND v.Fecha_Limite_Pago < CURDATE() THEN 'vencido' WHEN v.Estado = 'saldo' THEN 'pendiente' ELSE v.Estado END AS Estado, v.Fecha_Limite_Pago, v.Medio_Pago,
                 v.saldo, c.Cod_Empleado as empl, e.Nombre as nempl, v.utilidad, dva.nombreArticulo
         FROM ventas v 
         INNER JOIN caja c ON v.Cod_Caja = c.IdCaja
@@ -42,9 +42,15 @@
     }
 
     if (!empty($estado)) {
-        $consulta .= " AND v.Estado = ?";
-        $tipos .= "s";
-        $params[] = $estado;
+        if ($estado === 'pendiente') {
+            $consulta .= " AND v.Estado IN ('pendiente', 'saldo') AND (v.saldo <= 0 OR v.Fecha_Limite_Pago IS NULL OR v.Fecha_Limite_Pago >= CURDATE())";
+        } elseif ($estado === 'vencido') {
+            $consulta .= " AND v.Estado IN ('pendiente', 'saldo') AND v.saldo > 0 AND v.Fecha_Limite_Pago < CURDATE()";
+        } else {
+            $consulta .= " AND v.Estado = ?";
+            $tipos .= "s";
+            $params[] = $estado;
+        }
     }
 
     $consulta .= " AND YEAR(v.Fecha) = YEAR(CURDATE()) AND MONTH(v.Fecha) = MONTH(CURDATE())";
@@ -79,7 +85,7 @@
             $pdf->Cell(10, 6, mb_convert_encoding('Id', 'ISO-8859-1', 'UTF-8'), 1, 0, 'C', 1);
             $pdf->Cell(40, 6, ' Fecha/Hora: Venta ', 1, 0, 'C', 1);
             $pdf->Cell(37, 6, 'ID-Vendedor', 1, 0, 'C', 1);
-            $pdf->Cell(25, 6, 'DNI Cliente', 1, 0, 'C', 1);
+            $pdf->Cell(25, 6, 'Fecha limite', 1, 0, 'C', 1);
             $pdf->Cell(20, 6, 'Total', 1, 0, 'C', 1);
             $pdf->Cell(20, 6, 'Estado ', 1, 0, 'C', 1);
             $pdf->Cell(20, 6, 'Pago ', 1, 0, 'C', 1);
@@ -100,7 +106,7 @@
                     $pdf->Cell(10, 6, $fila["IdVenta"], 1, 0, 'C', 1);
                     $pdf->Cell(40, 6, mb_convert_encoding($fila["Fecha"], 'ISO-8859-1', 'UTF-8'), 1, 0, 'C', 1);
                     $pdf->Cell(37, 6, $fila["Cod_Caja"].'-'.$fila['nempl'], 1, 0, 'C', 1);
-                    $pdf->Cell(25, 6, $fila["dniCliente"], 1, 0, 'C', 1);
+                    $pdf->Cell(25, 6, !empty($fila["Fecha_Limite_Pago"]) ? date("d-m-Y", strtotime($fila["Fecha_Limite_Pago"])) : '-', 1, 0, 'C', 1);
                     $pdf->Cell(20, 6, 'S/. '.$fila["Total"], 1, 0, 'C', 1);
                     $pdf->Cell(20, 6, $fila["Estado"], 1, 0, 'C', 1);
                     $pdf->Cell(20, 6, $fila["Medio_Pago"], 1, 0, 'C', 1);
@@ -127,7 +133,7 @@
                     echo "<th style='width:50px; border: 1px solid black;'>Id.</th>";
                     echo "<th style='width:200px; border: 1px solid black;'>Fecha/Hora: Venta</th>";
                     echo "<th style='width:150px; border: 1px solid black;'>ID-Vendedor</th>";
-                    echo "<th style='width:150px; border: 1px solid black;'>DNI Cliente</th>";
+                    echo "<th style='width:150px; border: 1px solid black;'>Fecha límite pago</th>";
                     echo "<th style='width:100px; border: 1px solid black;'>Total</th>";
                     echo "<th style='width:100px; border: 1px solid black;'>Estado</th>";
                     echo "<th style='width:100px; border: 1px solid black;'>Pago</th>";
@@ -139,7 +145,7 @@
                         echo "<td style='width:50px; border: 1px solid black;'>{$fila['IdVenta']}</td>";
                         echo "<td style='width:200px; border: 1px solid black;'>" . mb_convert_encoding($fila['Fecha'], 'ISO-8859-1', 'UTF-8') . "</td>";
                         echo "<td style='width:150px; border: 1px solid black;'>{$fila['Cod_Caja']}-{$fila['nempl']}</td>";
-                        echo "<td style='width:150px; border: 1px solid black;'>{$fila['dniCliente']}</td>";
+                        echo "<td style='width:150px; border: 1px solid black;'>" . (!empty($fila['Fecha_Limite_Pago']) ? date("d-m-Y", strtotime($fila['Fecha_Limite_Pago'])) : '-') . "</td>";
                         echo "<td style='width:100px; border: 1px solid black;'>S/. {$fila['Total']}</td>";
                         echo "<td style='width:100px; border: 1px solid black;'>{$fila['Estado']}</td>";
                         echo "<td style='width:100px; border: 1px solid black;'>{$fila['Medio_Pago']}</td>";

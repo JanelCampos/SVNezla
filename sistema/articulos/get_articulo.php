@@ -26,7 +26,7 @@
 
     if($id > 0){
         $query = $conexionDB->prepare("
-            SELECT a.IdArticulo, a.codigoBarras, a.Nombre, a.Cantidad, a.Stock_Alerta, a.Precio_Compra,
+            SELECT a.IdArticulo, a.codigoBarras, a.Nombre, a.Marca, a.Cantidad, a.Stock_Alerta, a.Precio_Compra,
                    a.Precio_Unitario, a.Precio_Minimo, a.Unidad_Presentacion, a.Cod_Categoria, a.Cod_Proveedor,
                    c.Nombre as nombreCategoria, p.Nombre as nombreProveedor
             FROM articulos a

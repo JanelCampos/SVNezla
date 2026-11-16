@@ -20,6 +20,8 @@
 
         $codigoBarras = trim($body['codigoBarras'] ?? '');
         $nombre = trim($body['nombre'] ?? '');
+        $marca = trim($body['marca'] ?? '');
+        $marca = $marca === '' ? null : $marca;
         $categoria = intval($body['categoria'] ?? 0);
         $proveedor = intval($body['proveedor'] ?? 0);
         $cantidad = floatval($body['cantidad'] ?? 0);
@@ -68,12 +70,12 @@
         }
 
         $estado = 1;
-        $ins = $conexionDB->prepare("INSERT INTO articulos (codigoBarras, Nombre, Cod_Categoria, Cantidad, Stock_Alerta, Precio_Compra, Precio_Unitario, Precio_Minimo, Unidad_Presentacion, Cod_Proveedor) VALUES (?,?,?,?,?,?,?,?,?,?)");
+        $ins = $conexionDB->prepare("INSERT INTO articulos (codigoBarras, Nombre, Marca, Cod_Categoria, Cantidad, Stock_Alerta, Precio_Compra, Precio_Unitario, Precio_Minimo, Unidad_Presentacion, Cod_Proveedor) VALUES (?,?,?,?,?,?,?,?,?,?,?)");
         if (!$ins) {
             echo json_encode(['resultado' => false, 'mensaje' => 'Error al preparar el INSERT: ' . $conexionDB->error]);
             exit;
         }
-        $ins->bind_param("ssiiddddsi", $codigoBarras, $nombre, $categoria, $cantidad, $stockAlerta, $precioCompra, $precioVenta, $precioMinimo, $unidadPresentacion, $proveedor);
+        $ins->bind_param("sssiiddddsi", $codigoBarras, $nombre, $marca, $categoria, $cantidad, $stockAlerta, $precioCompra, $precioVenta, $precioMinimo, $unidadPresentacion, $proveedor);
         if (!$ins->execute()) {
             echo json_encode(['resultado' => false, 'mensaje' => 'No se pudo guardar el artículo: ' . $ins->error]);
             $ins->close();
@@ -164,6 +166,10 @@
                     <div class="col-md-3">
                         <label for="nombre" class="form-label">Nombre del artículo</label>
                         <input type="text" name="nombre" id="nombre" class="form-control form-control-sm" placeholder="Nombre del artículo" required>
+                    </div>
+                    <div class="col-md-3">
+                        <label for="marca" class="form-label">Marca (opcional)</label>
+                        <input type="text" name="marca" id="marca" class="form-control form-control-sm" placeholder="Marca del artículo" maxlength="100">
                     </div>
                     <div class="col-md-3">
                         <label for="proveedor" class="form-label">Proveedor</label>

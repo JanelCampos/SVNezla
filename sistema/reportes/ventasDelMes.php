@@ -10,7 +10,7 @@
     $results_per_page = 10;
     $current_page = isset($_GET['page']) ? intval($_GET['page']) : 1;
     $consulta = "
-        SELECT v.IdVenta, v.Fecha, v.Cod_Caja, v.dniCliente, cl.Nombre, v.Total, v.Estado, v.saldo, v.Medio_Pago,
+        SELECT v.IdVenta, v.Fecha, v.Cod_Caja, v.dniCliente, cl.Nombre, v.Total, CASE WHEN v.Estado IN ('pendiente', 'saldo') AND v.saldo > 0 AND v.Fecha_Limite_Pago < CURDATE() THEN 'vencido' WHEN v.Estado = 'saldo' THEN 'pendiente' ELSE v.Estado END AS Estado, v.Fecha_Limite_Pago, v.saldo, v.Medio_Pago,
         c.Cod_Empleado as empl, e.Nombre as nempl, v.utilidad, cl.ruc
         FROM ventas v 
         INNER JOIN caja c ON v.Cod_Caja = c.IdCaja
@@ -94,8 +94,8 @@
                     <select class="filtrosBusqueda" name="busquedaEstadoMes" id="busquedaEstadoMes">
                         <option value="">Estado</option>
                         <option value="pagado">Pagado</option>
-                        <option value="saldo">Saldo</option>
                         <option value="pendiente">Pendiente</option>
+                        <option value="vencido">Vencido</option>
                         <option value="anulado">Anulado</option>
                     </select>
                 </div>
@@ -121,7 +121,7 @@
                         <th>Id</th>
                         <th>Fecha / Hora: Venta</th>
                         <th>ID-Vendedor</th>
-                        <th>DNI</th>
+                        <th>Fecha límite de pago</th>
                         <th>RUC</th>
                         <th>Nombre cliente</th>
                         <th>Total</th>
@@ -145,7 +145,7 @@
                                     <td><?php echo $data['IdVenta']; ?></td>
                                     <td><?php echo date("d-m-Y H:i:s", strtotime($data["Fecha"])); ?></td>
                                     <td><?php echo $data["empl"]; ?>-<?php echo $data["nempl"]; ?></td>
-                                    <td><?php echo $data['dniCliente']; ?></td>
+                                    <td><?php echo !empty($data['Fecha_Limite_Pago']) ? date("d-m-Y", strtotime($data['Fecha_Limite_Pago'])) : '-'; ?></td>
                                     <td><?php echo $data['ruc']; ?></td>
                                     <td><?php echo $data['Nombre']; ?></td>
                                     <td>S/. <?php echo $data["Total"]; ?></td>
@@ -161,40 +161,33 @@
                                                         <button class="btn btn-primary" type="button" onclick="generarPDF(<?php echo $data['dniCliente']; ?>, <?php echo $data['IdVenta']; ?>)"><i class="fas fa-print"></i></button>
                                                         <button class="btn btn-primary" type="button" onclick="generarTicket(<?php echo $data['IdVenta']; ?>)"><i class="fas fa-tag"></i></button>
                                                         <?php
-                                                    }else if($estadoVenta === 'pendiente'){
+                                                    }else if($estadoVenta === 'pendiente' || $estadoVenta === 'vencido'){
                                                         ?>
                                                         <button class="btn btn-primary" type="button" onclick="generarPDF(<?php echo $data['dniCliente']; ?>, <?php echo $data['IdVenta']; ?>)"><i class="fas fa-print"></i></button>
                                                         <button class="btn btn-primary" type="button" onclick="generarTicket(<?php echo $data['IdVenta']; ?>)"><i class="fas fa-tag"></i></button>
-                                                        <?php 
-                                                    }else if($estadoVenta === 'saldo'){
-                                                        ?>
-                                                        <button class="btn btn-primary" type="button" onclick="generarPDF(<?php echo $data['dniCliente']; ?>, <?php echo $data['IdVenta']; ?>)"><i class="fas fa-print"></i></button>
-                                                        <button class="btn btn btn-primary" type="button" onclick="generarTicket(<?php echo $data['IdVenta']; ?>)"><i class="fas fa-tag"></i></button>
                                                         <?php 
                                                     }
                                                 ?>
                                             </div>
                                         </div>
                                     </td>
-                                    <?php 
-                                        if($estadoVenta === 'pagado'){
-                                    ?>
-                                        <td class="pagado"><?php echo $data['Estado']; ?></td>
                                     <?php
-                                        }else if($estadoVenta === 'pendiente'){
-                                    ?>
-                                        <td class="pendiente"><?php echo $data['Estado']; ?></td>
-                                    <?php
-                                        }else if($estadoVenta === 'saldo'){
-                                    ?>
-                                        <td class="saldo"><?php echo $data['Estado']; ?></td>
-                                    <?php 
-                                        }else{
-                                    ?>
-                                        <td class="anulado"><?php echo $data['Estado']; ?></td>
-                                    <?php
+                                        if ($estadoVenta === 'pagado') {
+                                            $claseEstado = 'bg-success';
+                                        } elseif ($estadoVenta === 'pendiente') {
+                                            $claseEstado = 'bg-warning text-dark';
+                                        } elseif ($estadoVenta === 'vencido') {
+                                            $claseEstado = 'bg-danger';
+                                        } else {
+                                            $claseEstado = 'bg-danger';
                                         }
                                     ?>
+
+                                    <td class="text-center">
+                                        <span class="badge <?php echo $claseEstado; ?>">
+                                            <?php echo htmlspecialchars($data['Estado']); ?>
+                                        </span>
+                                    </td>
                                     <td><?php echo $data['Medio_Pago']; ?></td>
                                     <td><?php echo number_format($data['saldo'],2); ?></td>
                                     <td>
@@ -208,10 +201,12 @@
                                                     $idVenta = $data['IdVenta'];
                                                     if($estadoVenta === 'pagado'){
                                                 ?>
+                                                    <li><a class="dropdown-item" href="../operaciones/venta_articulo.php?editar=<?php echo $idVenta; ?>">Editar productos</a></li>
                                                     <li><button class="dropdown-item" type="button" onclick="mostrarFormulario('anularVentaMes',<?php echo $idVenta; ?>)">Anular</button></li>
                                                 <?php 
-                                                    }else if($estadoVenta === 'pendiente' || $estadoVenta === 'saldo'){
+                                                    }else if($estadoVenta === 'pendiente' || $estadoVenta === 'vencido'){
                                                 ?>
+                                                    <li><a class="dropdown-item" href="../operaciones/venta_articulo.php?editar=<?php echo $idVenta; ?>">Editar productos</a></li>
                                                     <li><button class="dropdown-item" type="button" onclick="mostrarFormulario('pagarVentaMes', <?php echo $idVenta; ?>)">Pagar</button></li>
                                                     <li><button class="dropdown-item" type="button" onclick="mostrarFormulario('anularVentaMes', <?php echo $idVenta; ?>)">Anular</button></li>
                                                 <?php 

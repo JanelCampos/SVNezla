@@ -8,6 +8,7 @@
     }
 
     $fechaVigenciaDefault = date('Y-m-d', strtotime('+7 days'));
+    $idCotizacionEditar = isset($_GET['editar']) ? intval($_GET['editar']) : 0;
 ?>
 <!DOCTYPE html>
 <html lang="es">
@@ -100,7 +101,7 @@
                                     </tr>
                                     <tr>
                                         <td colspan="6" class="text-end">
-                                            <button class="btn btn-success" type="button" onclick="guardarCotizacion()">Guardar cotización</button>
+                                            <button id="guardarCotizacionBtn" class="btn btn-success" type="button" onclick="guardarCotizacion()">Guardar cotización</button>
                                             <button class="btn btn-warning" type="button" onclick="limpiarDetalleCotizacion()">Limpiar todo</button>
                                         </td>
                                     </tr>
@@ -133,9 +134,13 @@
                             <label for="codigoBarraCot" class="form-label">Codigo de barras</label>
                             <input type="text" id="codigoBarraCot" name="codigoBarraCot" class="form-control" readonly>
                         </div>
-                        <div class="col-md-9">
+                        <div class="col-md-6">
                             <label for="nombreProductoCot" class="form-label">Nombre del producto</label>
                             <input type="text" id="nombreProductoCot" name="nombreProductoCot" class="form-control" readonly>
+                        </div>
+                        <div class="col-md-3">
+                            <label for="marcaProductoCot" class="form-label">Marca</label>
+                            <input type="text" id="marcaProductoCot" name="marcaProductoCot" class="form-control" readonly>
                         </div>
                     </div>
                     <div class="row g-2 mb-3">
@@ -215,10 +220,12 @@
 
     <script>
         window._esCotizacion = true;
+        window._idCotizacionEditar = <?= $idCotizacionEditar; ?>;
 
         $(document).ready(function() {
             localStorage.removeItem('detalleCotizacionTemp');
             buscarProductoTempCotizacion();
+            if (window._idCotizacionEditar > 0) cargarCotizacionEdicion(window._idCotizacionEditar);
 
             $('#palabraClave').on('input', function() {
                 var palabraClave = $(this).val();
@@ -407,6 +414,7 @@
                         document.getElementById('idProductoCot').value = data.IdArticulo;
                         document.getElementById('codigoBarraCot').value = data.codigoBarras;
                         document.getElementById('nombreProductoCot').value = data.Nombre;
+                        document.getElementById('marcaProductoCot').value = data.Marca;
                         document.getElementById('stockProductoCot').value = data.Cantidad;
                         document.getElementById('cantidadActual').value = data.Cantidad;
                         var precioMinimo = parseFloat(data.Precio_Minimo) || 0;
@@ -588,6 +596,29 @@
             mostrarDatosCotizacion(tempCot);
         }
 
+        function cargarCotizacionEdicion(idCotizacion) {
+            fetch('obtener_cotizacion_edicion.php?id=' + encodeURIComponent(idCotizacion))
+                .then(response => response.json())
+                .then(resp => {
+                    if (!resp.resultado) {
+                        mostrarAlertaErrorTiempo(resp.mensaje || 'No se pudo cargar la cotización');
+                        return;
+                    }
+                    var cotizacion = resp.cotizacion;
+                    document.getElementById('dniClienteCotizacion').value = cotizacion.Dni || '';
+                    document.getElementById('rucClienteCotizacion').value = cotizacion.ruc || '';
+                    document.getElementById('nombreCliente').value = cotizacion.Nombre || '';
+                    document.getElementById('direccionCliente').value = cotizacion.direccion || '';
+                    document.getElementById('telefonoCliente').value = cotizacion.Telefono || '';
+                    document.getElementById('fechaVigencia').value = cotizacion.VigenciaHasta || '';
+                    document.getElementById('observaciones').value = cotizacion.Observaciones || '';
+                    localStorage.setItem('detalleCotizacionTemp', JSON.stringify(resp.detalle));
+                    mostrarDatosCotizacion(resp.detalle);
+                    document.getElementById('guardarCotizacionBtn').textContent = 'Guardar cambios';
+                })
+                .catch(() => mostrarAlertaErrorTiempo('Error al cargar la cotización'));
+        }
+
         function mostrarDatosCotizacion(data) {
             let resultadosHtml = '';
             let totalCotizacion = 0;
@@ -654,6 +685,7 @@
             }
 
             var payload = {
+                IdCotizacion: window._idCotizacionEditar || 0,
                 dniCliente: dniCliente,
                 rucCliente: $('#rucClienteCotizacion').val(),
                 nombreCliente: nombreCliente,
